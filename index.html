@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -212,7 +211,7 @@ th{color:#657386;font-size:12px;text-transform:uppercase}
   <div class="card">
     <h3>Demo Information</h3>
     <p>This is a demonstration workspace. It currently uses browser-local storage.</p>
-    <p>All six facilities are visible in this demo. There is no login or shared database yet.</p>
+    <p>All seven facilities are visible in this demo. There is no login or shared database yet.</p>
     <h3>Facilities</h3>
     <div id="adminFacilities"></div>
   </div>
@@ -227,7 +226,8 @@ th{color:#657386;font-size:12px;text-transform:uppercase}
 <footer>ORTHO TRAY TRACKER · DEMONSTRATION BUILD · Sample inventory is not actual stock.</footer>
 
 <script>
-const FACILITIES=["HMC","BERT","FHF","MOB","MOB SC","EC"];
+// Inventory sourcing priority: Daytona first, then New Smyrna Beach, then Palm Coast.
+const FACILITIES=["MOB","MOB SC","HMC","EC","BERT","FHF","Parkway"];
 
 const SURGEONS=["Martin","Hatten","Gillespy","Bryan","Marino"];
 
@@ -289,6 +289,17 @@ try{
 
 data.inventoryFacility=data.inventoryFacility||data.facility||"MOB";
 data.plans=data.plans||[];
+
+// Migrate older saved demo data to include newly added facilities/items.
+data.inventory=data.inventory||{};
+FACILITIES.forEach(f=>{
+ data.inventory[f]=data.inventory[f]||{};
+ ITEMS.forEach(item=>{
+  if(typeof data.inventory[f][item]!=="number")data.inventory[f][item]=0;
+ });
+});
+if(!FACILITIES.includes(data.facility))data.facility="MOB";
+if(!FACILITIES.includes(data.inventoryFacility))data.inventoryFacility="MOB";
 
 function save(){
  localStorage.setItem("orthoTrackerDemo",JSON.stringify(data));
@@ -622,16 +633,32 @@ function adjustInventory(){
 function getRecommendations(){
  let rec=[];
 
+ // FACILITIES is ordered by sourcing priority:
+ // 1) Daytona: MOB, MOB SC, HMC, EC
+ // 2) New Smyrna Beach: BERT
+ // 3) Palm Coast: FHF, Parkway
+ // Do not recommend stock already reserved for another planned transfer or
+ // needed by the source facility for cases on the same date.
+ function availableForTransfer(from,item,date){
+  const onHand=(data.inventory[from]&&data.inventory[from][item])||0;
+  const plannedOutbound=(data.plans||[]).filter(p=>
+   p.from===from&&p.item===item&&p.date===date&&p.status==="Planned"
+  ).length;
+  const sourceCaseNeed=dailyRequirements(from,date)[item]||0;
+  return onHand-plannedOutbound-sourceCaseNeed;
+ }
+
  FACILITIES.forEach(to=>{
-  let dates=[...new Set(data.cases.filter(c=>c.facility===to).map(c=>c.date))];
+  let dates=[...new Set(data.cases.filter(c=>c.facility===to).map(c=>c.date))].sort();
 
   dates.forEach(date=>{
    shortageList(to,date).forEach(item=>{
+    // First available source in the ordered facility list wins.
     let source=FACILITIES.find(from=>
-     from!==to&&(data.inventory[from][item]||0)>0
+     from!==to&&availableForTransfer(from,item,date)>0
     );
 
-    if(source&&!rec.some(x=>x.to===to&&x.item===item)){
+    if(source&&!rec.some(x=>x.to===to&&x.item===item&&x.date===date)){
      rec.push({from:source,to,item,date});
     }
    });
@@ -774,4 +801,3 @@ render();
 </script>
 </body>
 </html>
-
