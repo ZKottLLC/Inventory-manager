@@ -1,0 +1,408 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ortho Tray Tracker</title>
+<style>
+:root {
+  --navy:#10243a; --blue:#2878c8; --light:#f3f6fa;
+  --border:#e1e7ef; --text:#1c2938; --muted:#6b7788;
+  --green:#16845b; --red:#c74646; --orange:#bd791d;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--light);font-family:Arial,sans-serif;color:var(--text)}
+header{background:var(--navy);color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;margin:0}
+header small{color:#b9c9da}
+nav{background:#18334f;padding:8px 14px;display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#d9e5f0;border:0;padding:11px 13px;border-radius:7px;cursor:pointer}
+nav button:hover,nav button.active{background:#2a5279;color:white}
+main{max-width:1300px;margin:auto;padding:22px}
+h2{font-size:23px;margin:0 0 17px}
+h3{font-size:16px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:18px}
+.card{background:white;border:1px solid var(--border);border-radius:12px;padding:17px;margin-bottom:15px}
+.metric{font-size:28px;font-weight:bold;margin:8px 0}
+.muted{color:var(--muted);font-size:13px}
+button,.btn{cursor:pointer}
+.primary{background:var(--blue);color:white;border:0;border-radius:7px;padding:10px 14px}
+.secondary{background:#edf3f9;color:#24435f;border:1px solid #d6e1ec;border-radius:7px;padding:9px 12px}
+.danger{background:#fff0f0;color:var(--red);border:1px solid #f2d1d1;border-radius:7px;padding:8px 11px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cfd8e3;border-radius:7px;background:white;font:inherit;margin:5px 0 12px}
+label{font-size:13px;font-weight:bold;color:#445366}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:#657386;font-size:12px;text-transform:uppercase}
+.tablewrap{overflow-x:auto}
+.pill{display:inline-block;border-radius:30px;padding:5px 9px;font-size:12px;font-weight:bold;background:#edf1f5}
+.ready{background:#e3f5ed;color:#13764f}
+.shortage{background:#fdeaea;color:#b33a3a}
+.planned{background:#fff2dd;color:#966019}
+.section{display:none}
+.section.active{display:block}
+.facility-link{display:block;width:100%;text-align:left;background:white;border:1px solid var(--border);padding:13px;border-radius:8px;margin:7px 0;color:var(--text)}
+.facility-link:hover{border-color:var(--blue)}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.small{font-size:12px}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+@media(max-width:600px){main{padding:13px}header{padding:15px}nav{gap:2px}nav button{padding:10px 9px;font-size:12px}table{min-width:620px}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ORTHO TRAY TRACKER</h1>
+    <small>Orthopedic inventory & case coordination</small>
+  </div>
+  <div id="today" class="small"></div>
+</header>
+
+<nav id="nav">
+  <button class="active" data-page="dashboard">Dashboard</button>
+  <button data-page="facilities">Facilities ▼</button>
+  <button data-page="cases">Cases</button>
+  <button data-page="surgeons">Surgeons</button>
+  <button data-page="inventory">Inventory</button>
+  <button data-page="optimize">Optimize</button>
+  <button data-page="courier">Courier</button>
+  <button data-page="schedule">Schedule Import</button>
+  <button data-page="history">History</button>
+  <button data-page="admin">Team / Admin</button>
+</nav>
+
+<main>
+<section id="dashboard" class="section active">
+  <h2>Dashboard</h2>
+  <p class="muted">Team overview · Demonstration data only</p>
+  <div class="grid" id="metrics"></div>
+  <div class="card">
+    <h3>Upcoming Cases</h3>
+    <div class="tablewrap"><table id="dashCases"></table></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Inventory Shortages</h3><div id="dashShortages"></div></div>
+    <div class="card"><h3>Recommended Transfers</h3><div id="dashTransfers"></div></div>
+  </div>
+  <div class="card"><h3>Recent Courier Activity</h3><div id="dashCourier"></div></div>
+</section>
+
+<section id="facilities" class="section">
+  <h2>Facilities</h2>
+  <p class="muted">Select a facility to view its inventory, cases, and readiness.</p>
+  <div class="grid" id="facilityButtons"></div>
+  <div id="facilityDetail"></div>
+</section>
+
+<section id="cases" class="section">
+  <h2>Case Schedule</h2>
+  <div class="card">
+    <h3>Add a Case</h3>
+    <div class="row">
+      <div><label>Facility</label><select id="caseFacility"></select></div>
+      <div><label>Date</label><input type="date" id="caseDate"></div>
+      <div><label>Surgeon</label><select id="caseSurgeon"></select></div>
+      <div><label>Procedure</label><select id="caseProcedure"><option>Primary Hip</option><option>Revision Hip</option><option>Primary Knee</option><option>Other</option></select></div>
+      <div><label>Side</label><select id="caseSide"><option>Left</option><option>Right</option></select></div>
+      <div><label>Patient / Case ID</label><input id="caseName" placeholder="Optional case identifier"></div>
+    </div>
+    <button class="primary" onclick="addCase()">Add Case</button>
+  </div>
+  <div class="card"><h3>Scheduled Cases</h3><div class="tablewrap"><table id="caseTable"></table></div></div>
+</section>
+
+<section id="surgeons" class="section">
+  <h2>Surgeon Preferences</h2>
+  <p class="muted">Demonstration preference cards. Edit these as your team's requirements change.</p>
+  <div id="surgeonCards" class="grid"></div>
+</section>
+
+<section id="inventory" class="section">
+  <h2>Inventory Management</h2>
+  <div class="card">
+    <h3>Update Inventory</h3>
+    <div class="row">
+      <div><label>Facility</label><select id="invFacility"></select></div>
+      <div><label>Item</label><select id="invItem"></select></div>
+      <div><label>Quantity Change</label><input type="number" id="invQty" value="1"></div>
+    </div>
+    <button class="primary" onclick="adjustInventory()">Update Inventory</button>
+  </div>
+  <div class="card"><h3>Current Inventory</h3><div class="tablewrap"><table id="inventoryTable"></table></div></div>
+</section>
+
+<section id="optimize" class="section">
+  <h2>Transfer Optimization</h2>
+  <p class="muted">Suggestions compare upcoming case requirements with current facility inventory.</p>
+  <div class="card"><button class="primary" onclick="renderOptimize()">Calculate Recommended Transfers</button><div id="optimizeResults"></div></div>
+</section>
+
+<section id="courier" class="section">
+  <h2>Courier Updates</h2>
+  <div class="card">
+    <h3>Report a Completed Transfer</h3>
+    <p class="muted">Enter the transfer route and items. Completed transfers immediately update both facilities.</p>
+    <div class="row">
+      <div><label>From</label><select id="courierFrom"></select></div>
+      <div><label>To</label><select id="courierTo"></select></div>
+    </div>
+    <label>Items (one per line, or comma separated)</label>
+    <textarea id="courierItems" rows="4" placeholder="Actis Broach&#10;GCS"></textarea>
+    <button class="primary" onclick="completeTransfer()">Record Completed Transfer</button>
+  </div>
+  <div class="card"><h3>Courier History</h3><div id="courierHistory"></div></div>
+</section>
+
+<section id="schedule" class="section">
+  <h2>Schedule Import</h2>
+  <div class="card">
+    <h3>Save Schedule Link</h3>
+    <p class="muted">Paste your schedule URL here. This demo saves and opens the link; it does not automatically import schedule data.</p>
+    <label>Schedule URL</label>
+    <input id="scheduleUrl" placeholder="https://...">
+    <div class="actions">
+      <button class="primary" onclick="saveSchedule()">Save Link</button>
+      <button class="secondary" onclick="openSchedule()">Open Saved Link</button>
+    </div>
+    <p id="savedSchedule" class="muted"></p>
+  </div>
+</section>
+
+<section id="history" class="section">
+  <h2>Activity History</h2>
+  <div class="card"><div id="historyList"></div></div>
+</section>
+
+<section id="admin" class="section">
+  <h2>Team / Admin</h2>
+  <div class="card">
+    <h3>Demo Information</h3>
+    <p>This is a demonstration workspace. It currently uses browser-local storage.</p>
+    <p>All six facilities are visible in this demo. There is no login or shared database yet.</p>
+    <h3>Facilities</h3>
+    <div id="adminFacilities"></div>
+  </div>
+  <div class="card">
+    <h3>Demo Data</h3>
+    <button class="secondary" onclick="resetDemo()">Reset Demonstration Data</button>
+  </div>
+</section>
+</main>
+<footer>ORTHO TRAY TRACKER · DEMONSTRATION BUILD · Sample inventory is not actual stock.</footer>
+
+<script>
+const FACILITIES=["HMC","BERT","FHF","MOB","MOB SC","EC"];
+const SURGEONS=["Martin","Hatten","Gillespy","Bryan","Marino"];
+const ITEMS=[
+ "GCS","Actis Broach","Anterior Approach (AA)","Kincise","Battery",
+ "Pinnacle Offset","Primary Acetabular","Marino Specials W/ 40 Heads",
+ "Left Broach Handle","Right Broach Handle","Grater Tray",
+ "Cup Tray","Pinnacle Impactor","Emphasys Impactor"
+];
+
+const PREFS={
+ Martin:["GCS","Actis Broach","Anterior Approach (AA)","Kincise","Battery"],
+ Hatten:["GCS","Actis Broach","Anterior Approach (AA)","Pinnacle Offset"],
+ Gillespy:["GCS","Actis Broach","Primary Acetabular","Kincise","Battery"],
+ Bryan:["GCS","Actis Broach","Anterior Approach (AA)"],
+ Marino:["GCS","Actis Broach","Marino Specials W/ 40 Heads"]
+};
+
+function initialData(){
+ const inventory={};
+ FACILITIES.forEach((f,i)=>{
+   inventory[f]={};
+   ITEMS.forEach((item,j)=>inventory[f][item]=(i+j)%4===0?0:1);
+ });
+ // Illustrative dedicated MOB inventory for Bryan's setup
+ ["Grater Tray","Cup Tray","Pinnacle Impactor","Emphasys Impactor"].forEach(x=>inventory.MOB[x]=1);
+ return {
+  inventory,
+  cases:[
+   {id:1,facility:"MOB",date:future(1),surgeon:"Bryan",procedure:"Primary Hip",side:"Left",name:"Demo 001"},
+   {id:2,facility:"EC",date:future(1),surgeon:"Martin",procedure:"Primary Hip",side:"Right",name:"Demo 002"},
+   {id:3,facility:"HMC",date:future(2),surgeon:"Marino",procedure:"Primary Hip",side:"Left",name:"Demo 003"},
+   {id:4,facility:"BERT",date:future(3),surgeon:"Hatten",procedure:"Primary Hip",side:"Right",name:"Demo 004"}
+  ],
+  courier:[],history:[],schedule:"",facility:"MOB",nextId:5
+ };
+}
+function future(days){let d=new Date();d.setDate(d.getDate()+days);return d.toISOString().slice(0,10)}
+let data;
+try{data=JSON.parse(localStorage.getItem("orthoTrackerDemo"))||initialData()}catch(e){data=initialData()}
+function save(){localStorage.setItem("orthoTrackerDemo",JSON.stringify(data));render()}
+function log(msg){data.history.unshift({date:new Date().toLocaleString(),msg});data.history=data.history.slice(0,100)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function options(arr,selected){return arr.map(x=>`<option ${x===selected?"selected":""}>${esc(x)}</option>`).join("")}
+function selectFill(id,arr){document.getElementById(id).innerHTML=options(arr)}
+function showPage(page){
+ document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
+ document.getElementById(page).classList.add("active");
+ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x.dataset.page===page));
+ if(page==="optimize")renderOptimize();
+ render();
+}
+document.getElementById("nav").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-page]");if(b)showPage(b.dataset.page);
+});
+function requirements(c){
+ if(c.procedure!=="Primary Hip")return [];
+ let req=[...(PREFS[c.surgeon]||[])];
+ if(c.surgeon==="Bryan"&&c.facility==="MOB"){
+  req.push("Grater Tray","Cup Tray","Pinnacle Impactor","Emphasys Impactor");
+ }
+ return [...new Set(req)];
+}
+function dailyRequirements(f,date){
+ const cases=data.cases.filter(c=>c.facility===f&&c.date===date);
+ let req={};
+ cases.forEach(c=>requirements(c).forEach(item=>req[item]=1));
+ // One handle per side per facility per day, across all hip cases.
+ if(cases.some(c=>c.procedure==="Primary Hip"&&c.side==="Left"))req["Left Broach Handle"]=1;
+ if(cases.some(c=>c.procedure==="Primary Hip"&&c.side==="Right"))req["Right Broach Handle"]=1;
+ return req;
+}
+function shortageList(f,date){
+ const req=dailyRequirements(f,date),inv=data.inventory[f]||{};
+ return Object.keys(req).filter(item=>(inv[item]||0)<req[item]);
+}
+function readiness(c){
+ const missing=shortageList(c.facility,c.date);
+ if(!missing.length)return ["Ready","ready"];
+ const possible=missing.some(item=>data.courier.some(t=>t.to===c.facility&&t.item===item));
+ return possible?["Transfer planned","planned"]:["Shortage","shortage"];
+}
+function render(){
+ document.getElementById("today").textContent=new Date().toLocaleDateString();
+ ["caseFacility","invFacility","courierFrom","courierTo"].forEach(id=>selectFill(id,FACILITIES));
+ selectFill("caseSurgeon",SURGEONS);selectFill("invItem",ITEMS);
+ selectFill("invFacility",FACILITIES);
+ renderDashboard();renderFacilities();renderCases();renderSurgeons();
+ renderInventory();renderCourier();renderHistory();
+ document.getElementById("scheduleUrl").value=data.schedule||"";
+ document.getElementById("savedSchedule").textContent=data.schedule?"Saved link: "+data.schedule:"No schedule link saved.";
+ document.getElementById("adminFacilities").textContent=FACILITIES.join(" · ");
+}
+function renderDashboard(){
+ const cases=[...data.cases].sort((a,b)=>a.date.localeCompare(b.date));
+ let shortageCount=0;
+ FACILITIES.forEach(f=>[...new Set(data.cases.filter(c=>c.facility===f).map(c=>c.date))].forEach(d=>shortageCount+=shortageList(f,d).length));
+ document.getElementById("metrics").innerHTML=[
+  ["Upcoming Cases",cases.length],["Facilities",FACILITIES.length],["Shortage Items",shortageCount],["Completed Transfers",data.courier.length]
+ ].map(([a,b])=>`<div class="card"><div class="muted">${a}</div><div class="metric">${b}</div></div>`).join("");
+ document.getElementById("dashCases").innerHTML=table(["Date","Facility","Surgeon","Procedure","Side","Readiness"],cases.slice(0,8).map(c=>[c.date,c.facility,c.surgeon,c.procedure,c.side,pill(...readiness(c))]));
+ let shortages=[];
+ FACILITIES.forEach(f=>[...new Set(data.cases.filter(c=>c.facility===f).map(c=>c.date))].forEach(d=>shortageList(f,d).forEach(i=>shortages.push(`${f} · ${d} · ${i}`))));
+ document.getElementById("dashShortages").innerHTML=shortages.length?shortages.map(x=>`<p>${esc(x)}</p>`).join(""):'<p class="muted">No calculated shortages.</p>';
+ let rec=getRecommendations();
+ document.getElementById("dashTransfers").innerHTML=rec.length?rec.slice(0,6).map(x=>`<p>${esc(x.item)}: ${x.from} → ${x.to}</p>`).join(""):'<p class="muted">No transfer recommendations.</p>';
+ document.getElementById("dashCourier").innerHTML=data.courier.slice(0,5).map(x=>`<p>${esc(x.from)} → ${esc(x.to)} · ${esc(x.item)} <span class="muted">${esc(x.date)}</span></p>`).join("")||'<p class="muted">No courier activity yet.</p>';
+}
+function table(headers,rows){return `<thead><tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x??""}</td>`).join("")}</tr>`).join("")}</tbody>`}
+function pill(text,cls){return `<span class="pill ${cls}">${text}</span>`}
+function renderFacilities(){
+ document.getElementById("facilityButtons").innerHTML=FACILITIES.map(f=>`<button class="facility-link" onclick="openFacility('${f}')"><b>${f}</b><br><span class="muted">${data.cases.filter(c=>c.facility===f).length} upcoming cases</span></button>`).join("");
+ if(!FACILITIES.includes(data.facility))data.facility=FACILITIES[0];
+ openFacility(data.facility,false);
+}
+function openFacility(f,refresh=true){
+ data.facility=f;
+ let inv=data.inventory[f]||{};
+ let cases=data.cases.filter(c=>c.facility===f).sort((a,b)=>a.date.localeCompare(b.date));
+ let html=`<div class="card"><h3>${f} · Facility Overview</h3><p class="muted">Current inventory and upcoming scheduled cases.</p><h3>Inventory</h3><div class="tablewrap"><table>${table(["Item","Available"],ITEMS.map(i=>[esc(i),inv[i]||0]))}</table></div></div>`;
+ html+=`<div class="card"><h3>Upcoming Cases & Readiness</h3><div class="tablewrap"><table>${table(["Date","Surgeon","Procedure","Side","Readiness","Shortages"],cases.map(c=>[c.date,c.surgeon,c.procedure,c.side,pill(...readiness(c)),shortageList(f,c.date).join(", ")||"None"]))}</table></div></div>`;
+ html+=`<div class="card"><h3>Daily Reserved Items</h3>`;
+ [...new Set(cases.map(c=>c.date))].forEach(d=>{html+=`<p><b>${d}</b>: ${Object.keys(dailyRequirements(f,d)).map(esc).join(", ")}</p>`});
+ html+=`</div><div class="card"><h3>Recent Courier Activity</h3>${data.courier.filter(x=>x.from===f||x.to===f).slice(0,8).map(x=>`<p>${esc(x.from)} → ${esc(x.to)} · ${esc(x.item)} · ${esc(x.date)}</p>`).join("")||'<p class="muted">No activity.</p>'}</div>`;
+ document.getElementById("facilityDetail").innerHTML=html;
+}
+function renderCases(){
+ let cases=[...data.cases].sort((a,b)=>a.date.localeCompare(b.date));
+ document.getElementById("caseTable").innerHTML=table(["Date","Facility","Surgeon","Procedure","Side","Case ID","Readiness","Action"],cases.map(c=>[c.date,c.facility,c.surgeon,c.procedure,c.side,esc(c.name),pill(...readiness(c)),`<button class="danger" onclick="deleteCase(${c.id})">Delete</button>`]));
+}
+function addCase(){
+ let c={id:data.nextId++,facility:document.getElementById("caseFacility").value,date:document.getElementById("caseDate").value,surgeon:document.getElementById("caseSurgeon").value,procedure:document.getElementById("caseProcedure").value,side:document.getElementById("caseSide").value,name:document.getElementById("caseName").value||"Unlabeled"};
+ if(!c.date){alert("Choose a case date.");return}
+ data.cases.push(c);log(`Added ${c.surgeon} ${c.procedure} at ${c.facility} on ${c.date}.`);save();
+}
+function deleteCase(id){let c=data.cases.find(x=>x.id===id);if(!c)return;if(!confirm("Delete this case?"))return;data.cases=data.cases.filter(x=>x.id!==id);log(`Deleted case ${c.name} at ${c.facility}.`);save()}
+function renderSurgeons(){
+ document.getElementById("surgeonCards").innerHTML=SURGEONS.map(s=>`<div class="card"><h3>${s}</h3>${(PREFS[s]||[]).map(x=>`<p>• ${esc(x)}</p>`).join("")}<p class="muted">Broach handles are calculated by facility and date based on all scheduled hip cases.</p>${s==="Bryan"?'<p class="muted">MOB also has dedicated Grater Tray, Cup Tray, Pinnacle Impactor, and Emphasys Impactor inventory.</p>':""}</div>`).join("");
+}
+function renderInventory(){
+ document.getElementById("inventoryTable").innerHTML=table(["Facility","Item","Available"],FACILITIES.flatMap(f=>ITEMS.map(i=>[f,esc(i),data.inventory[f][i]||0])));
+}
+function adjustInventory(){
+ let f=document.getElementById("invFacility").value,i=document.getElementById("invItem").value,q=Number(document.getElementById("invQty").value);
+ if(!Number.isFinite(q)||!Number.isInteger(q)||!q){alert("Enter a nonzero whole number.");return}
+ let next=(data.inventory[f][i]||0)+q;if(next<0){alert("Inventory cannot be negative.");return}
+ data.inventory[f][i]=next;log(`Inventory adjustment: ${f} ${i} changed by ${q}.`);save();
+}
+function getRecommendations(){
+ let rec=[];
+ FACILITIES.forEach(to=>{
+  let dates=[...new Set(data.cases.filter(c=>c.facility===to).map(c=>c.date))];
+  dates.forEach(date=>{
+   shortageList(to,date).forEach(item=>{
+    let source=FACILITIES.find(from=>from!==to&&(data.inventory[from][item]||0)>0);
+    if(source&&!rec.some(x=>x.to===to&&x.item===item))rec.push({from:source,to,item,date});
+   });
+  });
+ });
+ return rec;
+}
+function renderOptimize(){
+ let r=getRecommendations();
+ document.getElementById("optimizeResults").innerHTML=r.length?r.map((x,i)=>`<div class="card"><b>${esc(x.item)}</b><p>${x.from} → ${x.to} · Needed ${x.date}</p><span class="pill planned">Suggested · Not yet received</span><p><button class="primary" onclick="approveTransfer(${i})">Approve Plan</button></p></div>`).join(""):'<p class="muted">No transfer recommendations based on current demo data.</p>';
+}
+function approveTransfer(i){
+ let r=getRecommendations()[i];if(!r)return;
+ if((data.inventory[r.from][r.item]||0)<1){alert("Source facility no longer has available stock.");return}
+ // Approval records a plan only; stock is not moved until courier confirms completion.
+ data.plans=data.plans||[];data.plans.push({...r,status:"Planned"});
+ log(`Transfer planned: ${r.item}, ${r.from} to ${r.to}. Not yet received.`);
+ save();renderOptimize();
+}
+function completeTransfer(){
+ let from=document.getElementById("courierFrom").value,to=document.getElementById("courierTo").value;
+ let raw=document.getElementById("courierItems").value;
+ if(from===to){alert("Choose two different facilities.");return}
+ let items=raw.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+ if(!items.length){alert("Enter at least one item.");return}
+ let normalized=items.map(x=>ITEMS.find(i=>i.toLowerCase()===x.toLowerCase()));
+ if(normalized.some(x=>!x)){alert("Unknown item. Use the item names from the inventory list.");return}
+ let counts={};normalized.forEach(x=>counts[x]=(counts[x]||0)+1);
+ for(let i in counts)if((data.inventory[from][i]||0)<counts[i]){alert(`Not enough ${i} at ${from}.`);return}
+ normalized.forEach(item=>{
+  data.inventory[from][item]--;data.inventory[to][item]++;
+  data.courier.unshift({from,to,item,date:new Date().toLocaleString()});
+  log(`Completed courier transfer: ${item}, ${from} to ${to}.`);
+ });
+ document.getElementById("courierItems").value="";
+ save();
+}
+function renderCourier(){
+ document.getElementById("courierHistory").innerHTML=data.courier.map(x=>`<p><b>${esc(x.from)} → ${esc(x.to)}</b> · ${esc(x.item)} <span class="muted">${esc(x.date)}</span></p>`).join("")||'<p class="muted">No completed transfers.</p>';
+}
+function saveSchedule(){
+ let u=document.getElementById("scheduleUrl").value.trim();
+ if(u&&!/^https?:\/\//i.test(u)){alert("Enter a valid URL beginning with http:// or https://");return}
+ data.schedule=u;log("Schedule link updated.");save();
+}
+function openSchedule(){
+ if(!data.schedule){alert("Save a schedule link first.");return}
+ window.open(data.schedule,"_blank","noopener");
+}
+function renderHistory(){
+ document.getElementById("historyList").innerHTML=data.history.map(x=>`<p><b>${esc(x.date)}</b><br>${esc(x.msg)}</p>`).join("")||'<p class="muted">No activity recorded yet.</p>';
+}
+function resetDemo(){
+ if(!confirm("Reset all demo data to the original sample data?"))return;
+ data=initialData();localStorage.removeItem("orthoTrackerDemo");save();
+}
+render();
+</script>
+</body>
+</html>
