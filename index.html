@@ -1,801 +1,1540 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ortho Tray Tracker</title>
 <style>
-:root {
-  --navy:#10243a; --blue:#2878c8; --light:#f3f6fa;
-  --border:#e1e7ef; --text:#1c2938; --muted:#6b7788;
-  --green:#16845b; --red:#c74646; --orange:#bd791d;
-}
+:root{--navy:#14243d;--blue:#2463eb;--bg:#f4f6fa;--ink:#172033;--muted:#667085;--line:#e3e8ef;--red:#b42318;--green:#067647;--amber:#9a6700}
 *{box-sizing:border-box}
-body{margin:0;background:var(--light);font-family:Arial,sans-serif;color:var(--text)}
-header{background:var(--navy);color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font-size:20px;margin:0}
-header small{color:#b9c9da}
-nav{background:#18334f;padding:8px 14px;display:flex;gap:6px;flex-wrap:wrap}
-nav button{background:transparent;color:#d9e5f0;border:0;padding:11px 13px;border-radius:7px;cursor:pointer}
-nav button:hover,nav button.active{background:#2a5279;color:white}
-main{max-width:1300px;margin:auto;padding:22px}
-h2{font-size:23px;margin:0 0 17px}
-h3{font-size:16px;margin:0 0 12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:18px}
-.card{background:white;border:1px solid var(--border);border-radius:12px;padding:17px;margin-bottom:15px}
-.metric{font-size:28px;font-weight:bold;margin:8px 0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--navy);color:white;padding:16px max(16px,calc((100% - 1150px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.04em}.sub{color:#c7d2e2;font-size:12px}
+.wrap{max-width:1150px;margin:auto;padding:16px}
+.facilitybar,nav,.actions,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.facilitybar{margin-bottom:12px}
+nav{padding:5px 0 14px}
+nav button{background:white;color:#344054;border:1px solid var(--line)}
+nav button.active{background:var(--blue);color:white;border-color:var(--blue)}
+button{cursor:pointer;border:0;border-radius:9px;background:var(--blue);color:white;padding:10px 14px;font:inherit;font-weight:650}
+button.secondary{background:#eef2f7;color:#344054;border:1px solid var(--line)}
+button.danger{background:#fff1f0;color:var(--red);border:1px solid #ffd5d2}
+button.small{padding:7px 10px;font-size:13px}
+select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px 11px;background:white;color:var(--ink);width:100%}
+select:focus,input:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}
+.facilitybar select{width:auto;min-width:150px}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 2px #10182808}
+h1{font-size:23px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}
 .muted{color:var(--muted);font-size:13px}
-button,.btn{cursor:pointer}
-.primary{background:var(--blue);color:white;border:0;border-radius:7px;padding:10px 14px}
-.secondary{background:#edf3f9;color:#24435f;border:1px solid #d6e1ec;border-radius:7px;padding:9px 12px}
-.danger{background:#fff0f0;color:var(--red);border:1px solid #f2d1d1;border-radius:7px;padding:8px 11px}
-input,select,textarea{width:100%;padding:10px;border:1px solid #cfd8e3;border-radius:7px;background:white;font:inherit;margin:5px 0 12px}
-label{font-size:13px;font-weight:bold;color:#445366}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--border);vertical-align:top}
-th{color:#657386;font-size:12px;text-transform:uppercase}
-.tablewrap{overflow-x:auto}
-.pill{display:inline-block;border-radius:30px;padding:5px 9px;font-size:12px;font-weight:bold;background:#edf1f5}
-.ready{background:#e3f5ed;color:#13764f}
-.shortage{background:#fdeaea;color:#b33a3a}
-.planned{background:#fff2dd;color:#966019}
-.section{display:none}
-.section.active{display:block}
-.facility-link{display:block;width:100%;text-align:left;background:white;border:1px solid var(--border);padding:13px;border-radius:8px;margin:7px 0;color:var(--text)}
-.facility-link:hover{border-color:var(--blue)}
-.actions{display:flex;gap:7px;flex-wrap:wrap}
-.small{font-size:12px}
-@media(max-width:600px){
- main{padding:13px}
- header{padding:15px}
- nav{gap:2px}
- nav button{padding:10px 9px;font-size:12px}
- table{min-width:620px}
-}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:13px}
+.stat strong{display:block;font-size:25px}.stat span{color:var(--muted);font-size:12px}
+.stack{display:grid;gap:9px}.item{border:1px solid var(--line);border-radius:11px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.badge{font-size:11px;font-weight:700;border-radius:30px;padding:4px 8px;background:#eef2f7;color:#475467;white-space:nowrap}
+.badge.red{background:#fff1f0;color:var(--red)}.badge.green{background:#ecfdf3;color:var(--green)}.badge.amber{background:#fffaeb;color:var(--amber)}
+label{font-size:12px;font-weight:700;color:#475467;display:block;margin:0 0 5px}
+.field{margin-bottom:11px}textarea{min-height:115px;resize:vertical}
+.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+.notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:11px;color:#1e40af;font-size:13px;margin:10px 0}
+.warning{background:#fffaeb;border:1px solid #fedf89;border-radius:10px;padding:11px;color:#93370d;font-size:13px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:#667085;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.table-wrap{overflow-x:auto}
+.foot{color:var(--muted);font-size:11px;text-align:center;padding:16px}
+@media(max-width:650px){.wrap{padding:12px}.grid{grid-template-columns:1fr}.stats{gap:6px}.stat{padding:10px}.stat strong{font-size:21px}.panel{padding:13px}header{padding:14px}.item{align-items:flex-start}.hide-mobile{display:none}}
 </style>
 </head>
 <body>
-
 <header>
   <div>
-    <h1>ORTHO TRAY TRACKER</h1>
-    <small>Orthopedic inventory & case coordination</small>
+    <div class="brand">▦ ORTHO TRAY TRACKER</div>
+    <div class="sub">Team operations · Inventory and case management</div>
   </div>
-  <div id="today" class="small"></div>
+  <span class="badge" style="background:#d1fae5;color:#065f46">Local tracker</span>
 </header>
 
-<nav id="nav">
-  <button class="active" data-page="dashboard">Dashboard</button>
-  <button data-page="facilities">Facilities ▼</button>
-  <button data-page="cases">Cases</button>
-  <button data-page="surgeons">Surgeons</button>
-  <button data-page="inventory">Inventory</button>
-  <button data-page="optimize">Optimize</button>
-  <button data-page="courier">Courier</button>
-  <button data-page="schedule">Schedule Import</button>
-  <button data-page="history">History</button>
-  <button data-page="admin">Team / Admin</button>
-</nav>
-
-<main>
-
-<section id="dashboard" class="section active">
-  <h2>Dashboard</h2>
-  <p class="muted">Team overview · Demonstration data only</p>
-  <div class="grid" id="metrics"></div>
-  <div class="card">
-    <h3>Upcoming Cases</h3>
-    <div class="tablewrap"><table id="dashCases"></table></div>
+<main class="wrap">
+  <div class="facilitybar">
+    <label style="margin:0">CURRENT FACILITY</label>
+    <select id="facilitySelect"></select>
+    <span class="muted">Select the facility you want to manage.</span>
   </div>
-  <div class="grid">
-    <div class="card"><h3>Inventory Shortages</h3><div id="dashShortages"></div></div>
-    <div class="card"><h3>Recommended Transfers</h3><div id="dashTransfers"></div></div>
-  </div>
-  <div class="card"><h3>Recent Courier Activity</h3><div id="dashCourier"></div></div>
-</section>
-
-<section id="facilities" class="section">
-  <h2>Facilities</h2>
-  <p class="muted">Select a facility to view its inventory, cases, and readiness.</p>
-  <div class="grid" id="facilityButtons"></div>
-  <div id="facilityDetail"></div>
-</section>
-
-<section id="cases" class="section">
-  <h2>Case Schedule</h2>
-  <div class="card">
-    <h3>Add a Case</h3>
-    <div class="row">
-      <div><label>Facility</label><select id="caseFacility"></select></div>
-      <div><label>Date</label><input type="date" id="caseDate"></div>
-      <div><label>Surgeon</label><select id="caseSurgeon"></select></div>
-      <div><label>Procedure</label>
-        <select id="caseProcedure">
-          <option>Primary Hip</option>
-          <option>Revision Hip</option>
-          <option>Primary Knee</option>
-          <option>Other</option>
-        </select>
-      </div>
-      <div><label>Side</label>
-        <select id="caseSide"><option>Left</option><option>Right</option></select>
-      </div>
-      <div><label>Patient / Case ID</label><input id="caseName" placeholder="Optional case identifier"></div>
-    </div>
-    <button class="primary" onclick="addCase()">Add Case</button>
-  </div>
-  <div class="card"><h3>Scheduled Cases</h3><div class="tablewrap"><table id="caseTable"></table></div></div>
-</section>
-
-<section id="surgeons" class="section">
-  <h2>Surgeon Preferences</h2>
-  <p class="muted">Demonstration preference cards.</p>
-  <div id="surgeonCards" class="grid"></div>
-</section>
-
-<section id="inventory" class="section">
-  <h2>Inventory Management</h2>
-  <div class="card">
-    <h3>Update Inventory</h3>
-    <div class="row">
-      <div>
-        <label>Current Facility</label>
-        <select id="invFacility"></select>
-      </div>
-      <div>
-        <label>Item</label>
-        <select id="invItem"></select>
-      </div>
-      <div>
-        <label>Quantity Change</label>
-        <input type="number" id="invQty" value="1">
-      </div>
-    </div>
-    <button class="primary" onclick="adjustInventory()">Update Inventory</button>
-  </div>
-  <div class="card">
-    <h3 id="inventoryHeading">Current Facility Inventory</h3>
-    <p class="muted" id="inventorySubheading"></p>
-    <div class="tablewrap"><table id="inventoryTable"></table></div>
-  </div>
-</section>
-
-<section id="optimize" class="section">
-  <h2>Transfer Optimization</h2>
-  <p class="muted">Suggestions compare upcoming case requirements with current facility inventory.</p>
-  <div class="card">
-    <button class="primary" onclick="renderOptimize()">Calculate Recommended Transfers</button>
-    <div id="optimizeResults"></div>
-  </div>
-</section>
-
-<section id="courier" class="section">
-  <h2>Courier Updates</h2>
-  <div class="card">
-    <h3>Report a Completed Transfer</h3>
-    <p class="muted">Completed transfers immediately update both facilities.</p>
-    <div class="row">
-      <div><label>From</label><select id="courierFrom"></select></div>
-      <div><label>To</label><select id="courierTo"></select></div>
-    </div>
-    <label>Items (one per line, or comma separated)</label>
-    <textarea id="courierItems" rows="4" placeholder="Actis Broach&#10;GCS"></textarea>
-    <button class="primary" onclick="completeTransfer()">Record Completed Transfer</button>
-  </div>
-  <div class="card"><h3>Courier History</h3><div id="courierHistory"></div></div>
-</section>
-
-<section id="schedule" class="section">
-  <h2>Schedule Import</h2>
-  <div class="card">
-    <h3>Save Schedule Link</h3>
-    <p class="muted">This demo saves and opens the link; it does not automatically import schedule data.</p>
-    <label>Schedule URL</label>
-    <input id="scheduleUrl" placeholder="https://...">
-    <div class="actions">
-      <button class="primary" onclick="saveSchedule()">Save Link</button>
-      <button class="secondary" onclick="openSchedule()">Open Saved Link</button>
-    </div>
-    <p id="savedSchedule" class="muted"></p>
-  </div>
-</section>
-
-<section id="history" class="section">
-  <h2>Activity History</h2>
-  <div class="card"><div id="historyList"></div></div>
-</section>
-
-<section id="admin" class="section">
-  <h2>Team / Admin</h2>
-  <div class="card">
-    <h3>Demo Information</h3>
-    <p>This is a demonstration workspace. It currently uses browser-local storage.</p>
-    <p>All seven facilities are visible in this demo. There is no login or shared database yet.</p>
-    <h3>Facilities</h3>
-    <div id="adminFacilities"></div>
-  </div>
-  <div class="card">
-    <h3>Demo Data</h3>
-    <button class="secondary" onclick="resetDemo()">Reset Demonstration Data</button>
-  </div>
-</section>
-
+  <nav id="nav"></nav>
+  <section id="view"></section>
+  <div class="foot">Data is saved in this browser. This version does not automatically synchronize between devices.</div>
 </main>
 
-<footer>ORTHO TRAY TRACKER · DEMONSTRATION BUILD · Sample inventory is not actual stock.</footer>
-
 <script>
-// Inventory sourcing priority: Daytona first, then New Smyrna Beach, then Palm Coast.
-const FACILITIES=["MOB","MOB SC","HMC","EC","BERT","FHF","Parkway"];
+"use strict";
 
-const SURGEONS=["Martin","Hatten","Gillespy","Bryan","Marino"];
+/* -------------------- CONFIGURATION -------------------- */
 
-const ITEMS=[
- "GCS","Actis Broach","Anterior Approach (AA)","Kincise","Battery",
- "Pinnacle Offset","Primary Acetabular","Marino Specials W/ 40 Heads",
- "Left Broach Handle","Right Broach Handle","Grater Tray",
- "Cup Tray","Pinnacle Impactor","Emphasys Impactor"
-];
+const FACILITIES=["HMC","BERT","FHF","MOB","MOB SC","EC"];
 
-const PREFS={
- Martin:["GCS","Actis Broach","Anterior Approach (AA)","Kincise","Battery"],
- Hatten:["GCS","Actis Broach","Anterior Approach (AA)","Pinnacle Offset"],
- Gillespy:["GCS","Actis Broach","Primary Acetabular","Kincise","Battery"],
- Bryan:["GCS","Actis Broach","Anterior Approach (AA)"],
- Marino:["GCS","Actis Broach","Marino Specials W/ 40 Heads"]
+const DEFAULT_PREFS={
+  Martin:["GCS","Actis broach","Anterior approach (AA)","Kincise","Battery"],
+  Hatten:["GCS","Actis broach","Anterior approach (AA)","Pinnacle offset"],
+  Gillespy:["GCS","Actis broach","Primary acetabular","Kincise","Battery"],
+  Bryan:["GCS","Actis broach","Anterior approach (AA)"],
+  Marino:["GCS","Actis broach","Marino Specials W/ 40 Heads"]
 };
 
+const DEFAULT_ITEMS=[
+  "GCS",
+  "Actis broach",
+  "Anterior approach (AA)",
+  "Kincise",
+  "Battery",
+  "Pinnacle offset",
+  "Primary acetabular",
+  "Marino Specials W/ 40 Heads",
+  "Grater tray",
+  "Cup tray",
+  "Pinnacle impactor",
+  "Emphasys impactor",
+  "Left broach handle",
+  "Right broach handle"
+];
+
+const DEFAULT_SCHEDULE_URL="";
+
 function future(days){
- let d=new Date();
- d.setDate(d.getDate()+days);
- return d.toISOString().slice(0,10);
+  const d=new Date();
+  d.setDate(d.getDate()+days);
+  return d.toISOString().slice(0,10);
 }
 
-function initialData(){
- const inventory={};
- FACILITIES.forEach((f,i)=>{
-  inventory[f]={};
-  ITEMS.forEach((item,j)=>inventory[f][item]=(i+j)%4===0?0:1);
- });
+function initialStock(items){
+  const result={};
+  FACILITIES.forEach(f=>{
+    result[f]={};
+    items.forEach(item=>result[f][item]=0);
+  });
+  return result;
+}
 
- ["Grater Tray","Cup Tray","Pinnacle Impactor","Emphasys Impactor"]
- .forEach(x=>inventory.MOB[x]=1);
-
- return {
-  inventory,
+const seed={
+  facility:"HMC",
+  scheduleUrl:DEFAULT_SCHEDULE_URL,
+  prefs:structuredClone(DEFAULT_PREFS),
+  items:[...DEFAULT_ITEMS],
   cases:[
-   {id:1,facility:"MOB",date:future(1),surgeon:"Bryan",procedure:"Primary Hip",side:"Left",name:"Demo 001"},
-   {id:2,facility:"EC",date:future(1),surgeon:"Martin",procedure:"Primary Hip",side:"Right",name:"Demo 002"},
-   {id:3,facility:"HMC",date:future(2),surgeon:"Marino",procedure:"Primary Hip",side:"Left",name:"Demo 003"},
-   {id:4,facility:"BERT",date:future(3),surgeon:"Hatten",procedure:"Primary Hip",side:"Right",name:"Demo 004"}
+    {id:1,facility:"HMC",date:future(1),surgeon:"Martin",side:"Left",time:"7:00 AM",source:"demo"},
+    {id:2,facility:"HMC",date:future(1),surgeon:"Hatten",side:"Right",time:"9:30 AM",source:"demo"},
+    {id:3,facility:"MOB",date:future(2),surgeon:"Bryan",side:"Left",time:"8:00 AM",source:"demo"},
+    {id:4,facility:"EC",date:future(3),surgeon:"Marino",side:"Right",time:"7:30 AM",source:"demo"}
   ],
-  courier:[],
+  inventory:initialStock(DEFAULT_ITEMS),
   history:[],
   plans:[],
-  schedule:"",
-  facility:"MOB",
-  inventoryFacility:"MOB",
-  nextId:5
- };
-}
+  courierText:"",
+  lastScheduleUpdate:null
+};
 
+/* -------------------- LOAD AND SAVE -------------------- */
+
+const STORAGE_KEY="orthoTrayTracker_v1";
 let data;
+
 try{
- data=JSON.parse(localStorage.getItem("orthoTrackerDemo"))||initialData();
+  data=JSON.parse(localStorage.getItem(STORAGE_KEY))||structuredClone(seed);
 }catch(e){
- data=initialData();
+  data=structuredClone(seed);
 }
 
-data.inventoryFacility=data.inventoryFacility||data.facility||"MOB";
-data.plans=data.plans||[];
+function normalizeData(){
+  if(!Array.isArray(data.items))data.items=[...DEFAULT_ITEMS];
+  if(!data.prefs)data.prefs=structuredClone(DEFAULT_PREFS);
+  if(!Array.isArray(data.cases))data.cases=[];
+  if(!Array.isArray(data.history))data.history=[];
+  if(!Array.isArray(data.plans))data.plans=[];
+  if(!data.inventory)data.inventory={};
 
-// Migrate older saved demo data to include newly added facilities/items.
-data.inventory=data.inventory||{};
-FACILITIES.forEach(f=>{
- data.inventory[f]=data.inventory[f]||{};
- ITEMS.forEach(item=>{
-  if(typeof data.inventory[f][item]!=="number")data.inventory[f][item]=0;
- });
-});
-if(!FACILITIES.includes(data.facility))data.facility="MOB";
-if(!FACILITIES.includes(data.inventoryFacility))data.inventoryFacility="MOB";
+  FACILITIES.forEach(f=>{
+    if(!data.inventory[f])data.inventory[f]={};
+    data.items.forEach(item=>{
+      if(data.inventory[f][item]===undefined)data.inventory[f][item]=0;
+    });
+  });
+
+  Object.keys(data.prefs).forEach(name=>{
+    if(!Array.isArray(data.prefs[name]))data.prefs[name]=[];
+  });
+
+  data.items=[...new Set(data.items)];
+}
+normalizeData();
+
+let currentTab="Dashboard";
+let importPreview=[];
 
 function save(){
- localStorage.setItem("orthoTrackerDemo",JSON.stringify(data));
- render();
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
 }
 
-function log(msg){
- data.history.unshift({date:new Date().toLocaleString(),msg});
- data.history=data.history.slice(0,100);
+function el(id){return document.getElementById(id)}
+
+function esc(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
 
-function esc(s){
- return String(s??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
+function log(type,title,detail,facility=data.facility){
+  data.history.unshift({
+    id:Date.now()+Math.random(),
+    type,title,detail,facility,
+    at:new Date().toLocaleString()
+  });
+  save();
 }
 
-function options(arr,selected){
- return arr.map(x=>`<option value="${esc(x)}" ${x===selected?"selected":""}>${esc(x)}</option>`).join("");
+function stock(f,item){
+  return Number(data.inventory[f]?.[item]||0);
 }
 
-function selectFill(id,arr,selected){
- document.getElementById(id).innerHTML=options(arr,selected);
+function setStock(f,item,value){
+  if(!data.inventory[f])data.inventory[f]={};
+  data.inventory[f][item]=Math.max(0,Number(value)||0);
 }
 
-function showPage(page){
- document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));
- document.getElementById(page).classList.add("active");
+/* -------------------- CASE REQUIREMENTS -------------------- */
 
- document.querySelectorAll("nav button").forEach(x=>
-  x.classList.toggle("active",x.dataset.page===page)
- );
+function reqFor(c){
+  const requirements=[...(data.prefs[c.surgeon]||[])];
 
- if(page==="optimize")renderOptimize();
- render();
+  // Bryan's additional MOB-specific equipment.
+  if(c.surgeon==="Bryan"&&c.facility==="MOB"){
+    requirements.push(
+      "Grater tray",
+      "Cup tray",
+      "Pinnacle impactor",
+      "Emphasys impactor"
+    );
+  }
+
+  return [...new Set(requirements)];
 }
 
-document.getElementById("nav").addEventListener("click",e=>{
- const b=e.target.closest("button[data-page]");
- if(b)showPage(b.dataset.page);
-});
+/*
+  Broach handles are calculated across every hip case at the
+  same facility on the same date.
 
-function requirements(c){
- if(c.procedure!=="Primary Hip")return [];
+  Left cases require a left handle.
+  Right cases require a right handle.
+  If both sides are scheduled, both handles are required.
+*/
 
- let req=[...(PREFS[c.surgeon]||[])];
-
- if(c.surgeon==="Bryan"&&c.facility==="MOB"){
-  req.push("Grater Tray","Cup Tray","Pinnacle Impactor","Emphasys Impactor");
- }
-
- return [...new Set(req)];
+function dailyHandleNeed(f,date){
+  const day=data.cases.filter(c=>c.facility===f&&c.date===date);
+  const sides=new Set(day.map(c=>c.side));
+  const result=[];
+  if(sides.has("Left"))result.push("Left broach handle");
+  if(sides.has("Right"))result.push("Right broach handle");
+  return result;
 }
 
-function dailyRequirements(f,date){
- const cases=data.cases.filter(c=>c.facility===f&&c.date===date);
- let req={};
+/* -------------------- TRANSFER PLANNING -------------------- */
 
- cases.forEach(c=>{
-  requirements(c).forEach(item=>req[item]=1);
- });
+/*
+  A planned transfer is counted at its destination for future
+  readiness calculations and reserved at its source.
 
- if(cases.some(c=>c.procedure==="Primary Hip"&&c.side==="Left"))
-  req["Left Broach Handle"]=1;
+  A planned transfer does not change the physical inventory
+  ledger. The courier completion records the actual movement.
+*/
 
- if(cases.some(c=>c.procedure==="Primary Hip"&&c.side==="Right"))
-  req["Right Broach Handle"]=1;
-
- return req;
+function plannedInbound(f,item){
+  return data.plans
+    .filter(p=>p.status==="Planned"&&p.to===f&&p.item===item)
+    .reduce((sum,p)=>sum+p.quantity,0);
 }
 
-function shortageList(f,date){
- const req=dailyRequirements(f,date);
- const inv=data.inventory[f]||{};
- return Object.keys(req).filter(item=>(inv[item]||0)<req[item]);
+function plannedOutbound(f,item){
+  return data.plans
+    .filter(p=>p.status==="Planned"&&p.from===f&&p.item===item)
+    .reduce((sum,p)=>sum+p.quantity,0);
 }
 
-function readiness(c){
- const missing=shortageList(c.facility,c.date);
+function effectiveStock(f,item){
+  return stock(f,item)+plannedInbound(f,item)-plannedOutbound(f,item);
+}
 
- if(!missing.length)return ["Ready","ready"];
+function caseStatus(c){
+  const missing=reqFor(c).filter(item=>effectiveStock(c.facility,item)<1);
+  const handles=dailyHandleNeed(c.facility,c.date)
+    .filter(item=>effectiveStock(c.facility,item)<1);
 
- const planned=(data.plans||[]).some(p=>
-  p.to===c.facility&&p.date===c.date&&missing.includes(p.item)&&p.status==="Planned"
- );
+  const allMissing=[...new Set([...missing,...handles])];
 
- return planned?["Transfer planned","planned"]:["Shortage","shortage"];
+  return allMissing.length
+    ?{status:"Shortage",missing:allMissing}
+    :{status:"Ready",missing:[]};
+}
+
+function shortageRows(f){
+  const cases=data.cases.filter(c=>
+    c.facility===f&&c.date>=future(0)
+  );
+
+  const needs={};
+
+  const dates=[...new Set(cases.map(c=>c.date))];
+
+  dates.forEach(date=>{
+    const dayCases=cases.filter(c=>c.date===date);
+    const dayItems=new Set(dayCases.flatMap(c=>reqFor(c)));
+
+    dailyHandleNeed(f,date).forEach(item=>dayItems.add(item));
+
+    dayItems.forEach(item=>{
+      needs[item]=(needs[item]||0)+1;
+    });
+  });
+
+  return Object.entries(needs)
+    .filter(([item,quantity])=>effectiveStock(f,item)<quantity)
+    .map(([item,quantity])=>({
+      item,
+      need:quantity,
+      have:effectiveStock(f,item),
+      short:quantity-effectiveStock(f,item)
+    }));
+}
+
+/* -------------------- UI HELPERS -------------------- */
+
+function badge(status){
+  const cls=status==="Ready"?"green":
+    status==="Shortage"?"red":"amber";
+  return `<span class="badge ${cls}">${esc(status)}</span>`;
+}
+
+function selectOpts(items,selected){
+  return items.map(x=>
+    `<option value="${esc(x)}" ${x===selected?"selected":""}>${esc(x)}</option>`
+  ).join("");
+}
+
+function renderNav(){
+  const tabs=[
+    "Dashboard","Cases","Surgeons","Inventory",
+    "Optimize","Courier","Schedule Import","History","Team/Admin"
+  ];
+
+  el("nav").innerHTML=tabs.map(tab=>
+    `<button class="${currentTab===tab?"active":""}" data-tab="${esc(tab)}">${esc(tab)}</button>`
+  ).join("");
+
+  el("nav").querySelectorAll("[data-tab]").forEach(button=>{
+    button.onclick=()=>{
+      currentTab=button.dataset.tab;
+      render();
+    };
+  });
 }
 
 function render(){
- document.getElementById("today").textContent=new Date().toLocaleDateString();
+  el("facilitySelect").innerHTML=selectOpts(FACILITIES,data.facility);
 
- selectFill("caseFacility",FACILITIES);
- selectFill("courierFrom",FACILITIES);
- selectFill("courierTo",FACILITIES);
+  el("facilitySelect").onchange=e=>{
+    data.facility=e.target.value;
+    save();
+    render();
+  };
 
- selectFill("caseSurgeon",SURGEONS);
- selectFill("invItem",ITEMS);
+  renderNav();
 
- if(!FACILITIES.includes(data.inventoryFacility))
-  data.inventoryFacility=data.facility||"MOB";
+  const views={
+    "Dashboard":dashboard,
+    "Cases":casesView,
+    "Surgeons":surgeonsView,
+    "Inventory":inventoryView,
+    "Optimize":optimizeView,
+    "Courier":courierView,
+    "Schedule Import":scheduleView,
+    "History":historyView,
+    "Team/Admin":adminView
+  };
 
- selectFill("invFacility",FACILITIES,data.inventoryFacility);
-
- renderDashboard();
- renderFacilities();
- renderCases();
- renderSurgeons();
- renderInventory();
- renderCourier();
- renderHistory();
-
- document.getElementById("scheduleUrl").value=data.schedule||"";
- document.getElementById("savedSchedule").textContent=
-  data.schedule?"Saved link: "+data.schedule:"No schedule link saved.";
-
- document.getElementById("adminFacilities").textContent=FACILITIES.join(" · ");
+  el("view").innerHTML=views[currentTab]();
+  wire();
 }
 
-function renderDashboard(){
- const cases=[...data.cases].sort((a,b)=>a.date.localeCompare(b.date));
+/* -------------------- DASHBOARD -------------------- */
 
- let shortageCount=0;
- FACILITIES.forEach(f=>
-  [...new Set(data.cases.filter(c=>c.facility===f).map(c=>c.date))]
-  .forEach(d=>shortageCount+=shortageList(f,d).length)
- );
+function dashboard(){
+  const f=data.facility;
+  const cases=data.cases
+    .filter(c=>c.facility===f&&c.date>=future(0))
+    .sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
 
- document.getElementById("metrics").innerHTML=[
-  ["Upcoming Cases",cases.length],
-  ["Facilities",FACILITIES.length],
-  ["Shortage Items",shortageCount],
-  ["Completed Transfers",data.courier.length]
- ].map(([a,b])=>
-  `<div class="card"><div class="muted">${a}</div><div class="metric">${b}</div></div>`
- ).join("");
+  const shortages=shortageRows(f);
 
- document.getElementById("dashCases").innerHTML=table(
-  ["Date","Facility","Surgeon","Procedure","Side","Readiness"],
-  cases.slice(0,8).map(c=>[
-   c.date,c.facility,c.surgeon,c.procedure,c.side,pill(...readiness(c))
-  ])
- );
+  return `
+    <h1>Dashboard</h1>
+    <div class="muted">Operational overview for ${esc(f)}</div>
 
- let shortages=[];
- FACILITIES.forEach(f=>
-  [...new Set(data.cases.filter(c=>c.facility===f).map(c=>c.date))]
-  .forEach(d=>shortageList(f,d).forEach(i=>shortages.push(`${f} · ${d} · ${i}`)))
- );
+    <div class="stats">
+      <div class="stat"><strong>${cases.length}</strong><span>Upcoming cases</span></div>
+      <div class="stat"><strong>${shortages.length}</strong><span>Shortage items</span></div>
+      <div class="stat"><strong>${data.history.length}</strong><span>History entries</span></div>
+    </div>
 
- document.getElementById("dashShortages").innerHTML=
-  shortages.length?shortages.map(x=>`<p>${esc(x)}</p>`).join(""):'<p class="muted">No calculated shortages.</p>';
+    <div class="panel">
+      <h2>Upcoming cases</h2>
+      ${cases.length?`
+        <div class="stack">
+          ${cases.map(c=>{
+            const status=caseStatus(c);
+            return `
+              <div class="item">
+                <div>
+                  <b>${esc(c.surgeon)}</b>
+                  <div class="muted">${esc(c.date)} · ${esc(c.time||"Time TBD")} · ${esc(c.side)} hip</div>
+                  ${status.missing.length?`<div class="muted">Missing: ${status.missing.map(esc).join(", ")}</div>`:""}
+                </div>
+                ${badge(status.status)}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `:`<div class="empty">No upcoming cases at ${esc(f)}.</div>`}
+    </div>
 
- let rec=getRecommendations();
+    <div class="panel">
+      <h2>Shortages</h2>
+      ${shortages.length?shortages.map(x=>`
+        <div class="item">
+          <div><b>${esc(x.item)}</b><div class="muted">Need ${x.need} · Available ${x.have}</div></div>
+          <span class="badge red">Short ${x.short}</span>
+        </div>
+      `).join(""):`<span class="badge green">No calculated shortages</span>`}
+    </div>
 
- document.getElementById("dashTransfers").innerHTML=
-  rec.length?rec.slice(0,6).map(x=>`<p>${esc(x.item)}: ${x.from} → ${x.to}</p>`).join(""):'<p class="muted">No transfer recommendations.</p>';
-
- document.getElementById("dashCourier").innerHTML=
-  data.courier.slice(0,5).map(x=>
-   `<p>${esc(x.from)} → ${esc(x.to)} · ${esc(x.item)} <span class="muted">${esc(x.date)}</span></p>`
-  ).join("")||'<p class="muted">No courier activity yet.</p>';
+    <div class="panel">
+      <h2>Quick actions</h2>
+      <div class="actions">
+        <button data-go="Schedule Import">Update All Cases</button>
+        <button class="secondary" data-go="Optimize">Review transfers</button>
+        <button class="secondary" data-go="Courier">Courier transfer</button>
+        <button class="secondary" data-go="Inventory">Inventory</button>
+      </div>
+    </div>
+  `;
 }
 
-function table(headers,rows){
- return `<thead><tr>${headers.map(x=>`<th>${x}</th>`).join("")}</tr></thead>
- <tbody>${rows.map(r=>`<tr>${r.map(x=>`<td>${x??""}</td>`).join("")}</tr>`).join("")}</tbody>`;
+/* -------------------- CASES -------------------- */
+
+function casesView(){
+  const f=data.facility;
+  const cases=data.cases
+    .filter(c=>c.facility===f)
+    .sort((a,b)=>a.date.localeCompare(b.date));
+
+  return `
+    <h1>Cases</h1>
+    <p class="muted">Cases are imported from the schedule feed. Manual case entry is disabled.</p>
+
+    <div class="panel">
+      <div class="row">
+        <h2>Scheduled cases · ${esc(f)}</h2>
+        <button id="goImport">Update All Cases</button>
+      </div>
+
+      ${cases.length?`
+        <div class="stack">
+          ${cases.map(c=>{
+            const status=caseStatus(c);
+            return `
+              <div class="item">
+                <div>
+                  <b>${esc(c.surgeon)} · ${esc(c.side)} hip</b>
+                  <div class="muted">${esc(c.date)} · ${esc(c.time||"Time TBD")}</div>
+                  <div class="muted">${esc(c.source==="feed"?"Schedule feed":"Existing case")}</div>
+                  ${status.missing.length?`<div class="muted">Missing: ${status.missing.map(esc).join(", ")}</div>`:""}
+                </div>
+                <div>${badge(status.status)}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `:`<div class="empty">No cases at this facility. Use Update All Cases to import the schedule.</div>`}
+    </div>
+
+    <div class="panel">
+      <h2>Case requirement rules</h2>
+      <p class="muted">Requirements come from each surgeon's preference card. Broach handles are calculated across all hips at the facility for that day.</p>
+    </div>
+  `;
 }
 
-function pill(text,cls){
- return `<span class="pill ${cls}">${text}</span>`;
+/* -------------------- SURGEONS -------------------- */
+
+function surgeonsView(){
+  const names=Object.keys(data.prefs);
+
+  return `
+    <h1>Surgeons</h1>
+    <p class="muted">Edit each surgeon's tray and equipment preferences.</p>
+
+    <div class="panel">
+      <div class="field">
+        <label>Choose surgeon</label>
+        <select id="prefSurgeon">${selectOpts(names,names[0])}</select>
+      </div>
+
+      <div class="field">
+        <label>Required trays and equipment · one item per line</label>
+        <textarea id="prefText"></textarea>
+      </div>
+
+      <div class="actions">
+        <button id="savePref">Save preferences</button>
+        <button class="secondary" id="addSurgeon">Add surgeon</button>
+      </div>
+      <div id="prefSaved" class="muted" style="margin-top:8px"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Preference cards</h2>
+      ${names.map(name=>`
+        <div class="item">
+          <div>
+            <b>${esc(name)}</b>
+            <div class="muted">${(data.prefs[name]||[]).length} standard items</div>
+          </div>
+          <button class="secondary small" data-edit-pref="${esc(name)}">Edit</button>
+        </div>
+      `).join("")}
+    </div>
+
+    <div class="notice">
+      Broach handles are calculated once per facility per day. Left hips require a left handle; right hips require a right handle. If both sides are scheduled, both handles are required.
+    </div>
+    <div class="notice">
+      Bryan's MOB-specific Grater Tray, Cup Tray, Pinnacle Impactor, and Emphasys Impactor are added automatically.
+    </div>
+  `;
 }
 
-function renderFacilities(){
- document.getElementById("facilityButtons").innerHTML=FACILITIES.map(f=>
-  `<button class="facility-link" onclick="openFacility('${f}')">
-   <b>${f}</b><br>
-   <span class="muted">${data.cases.filter(c=>c.facility===f).length} upcoming cases</span>
-  </button>`
- ).join("");
+/* -------------------- INVENTORY -------------------- */
 
- if(!FACILITIES.includes(data.facility))data.facility=FACILITIES[0];
+function inventoryView(){
+  const f=data.facility;
+  const items=[...data.items].sort();
 
- openFacility(data.facility,false);
+  return `
+    <h1>Inventory</h1>
+    <p class="muted">${esc(f)} · Adjustments are recorded in History.</p>
+
+    <div class="panel">
+      <h2>Adjust stock</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Item</label>
+          <select id="stockItem">${selectOpts(items,items[0])}</select>
+        </div>
+        <div class="field">
+          <label>Quantity change (+/-)</label>
+          <input id="stockDelta" type="number" step="1" placeholder="Example: 1 or -1">
+        </div>
+      </div>
+      <button id="adjustStock">Save adjustment</button>
+    </div>
+
+    <div class="panel">
+      <h2>Current stock · ${esc(f)}</h2>
+      <div class="stack">
+        ${items.map(item=>`
+          <div class="item">
+            <div>
+              <b>${esc(item)}</b>
+              <div class="muted">
+                Physical: ${stock(f,item)}
+                · Planned in: ${plannedInbound(f,item)}
+                · Planned out: ${plannedOutbound(f,item)}
+              </div>
+            </div>
+            <span class="badge ${effectiveStock(f,item)<=0?"red":""}">${effectiveStock(f,item)} available</span>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>All facility inventory</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Item</th>${FACILITIES.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead>
+          <tbody>
+            ${items.map(item=>`
+              <tr>
+                <td>${esc(item)}</td>
+                ${FACILITIES.map(fac=>`<td>${stock(fac,item)}</td>`).join("")}
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
 }
 
-function openFacility(f){
- data.facility=f;
- data.inventoryFacility=f;
+/* -------------------- TRANSFER OPTIMIZATION -------------------- */
 
- let inv=data.inventory[f]||{};
- let cases=data.cases.filter(c=>c.facility===f)
-  .sort((a,b)=>a.date.localeCompare(b.date));
+function optimizeView(){
+  const f=data.facility;
+  const shortages=shortageRows(f);
 
- let html=`<div class="card">
- <h3>${f} · Facility Overview</h3>
- <p class="muted">Current inventory and upcoming scheduled cases.</p>
- <h3>Inventory</h3>
- <div class="tablewrap"><table>${table(
-  ["Item","Available"],
-  ITEMS.map(i=>[esc(i),inv[i]||0])
- )}</table></div></div>`;
+  return `
+    <h1>Optimize transfers</h1>
+    <p class="muted">Suggestions use available stock after accounting for other planned transfers.</p>
 
- html+=`<div class="card"><h3>Upcoming Cases & Readiness</h3>
- <div class="tablewrap"><table>${table(
-  ["Date","Surgeon","Procedure","Side","Readiness","Shortages"],
-  cases.map(c=>[
-   c.date,c.surgeon,c.procedure,c.side,
-   pill(...readiness(c)),
-   shortageList(f,c.date).join(", ")||"None"
-  ])
- )}</table></div></div>`;
+    ${shortages.length?`
+      <div class="stack">
+        ${shortages.map(x=>{
+          const sources=FACILITIES
+            .filter(source=>source!==f&&effectiveStock(source,x.item)>0)
+            .sort((a,b)=>{
+              const priority=["MOB","MOB SC","HMC","EC","BERT","FHF"];
+              return priority.indexOf(a)-priority.indexOf(b);
+            });
 
- html+=`<div class="card"><h3>Daily Reserved Items</h3>`;
+          const source=sources[0];
+          const qty=source?Math.min(x.short,effectiveStock(source,x.item)):0;
 
- [...new Set(cases.map(c=>c.date))].forEach(d=>{
-  html+=`<p><b>${d}</b>: ${Object.keys(dailyRequirements(f,d)).map(esc).join(", ")}</p>`;
- });
+          return `
+            <div class="panel">
+              <div class="row">
+                <b>${esc(x.item)}</b>
+                <span class="badge red">Short ${x.short}</span>
+              </div>
+              <p class="muted">${esc(f)} needs ${x.need}; effective availability is ${x.have}.</p>
 
- html+=`</div><div class="card"><h3>Recent Courier Activity</h3>
- ${data.courier.filter(x=>x.from===f||x.to===f).slice(0,8).map(x=>
-  `<p>${esc(x.from)} → ${esc(x.to)} · ${esc(x.item)} · ${esc(x.date)}</p>`
- ).join("")||'<p class="muted">No activity.</p>'}</div>`;
+              ${source?`
+                <p><b>${esc(source)} → ${esc(f)}</b> · ${qty} × ${esc(x.item)}</p>
+                <button class="small" data-plan="${esc(source)}|${esc(f)}|${esc(x.item)}|${qty}">Plan transfer</button>
+              `:`<span class="badge amber">No available source found</span>`}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `:`<div class="panel"><span class="badge green">No calculated shortages</span><p class="muted">No upcoming case-driven shortages found for ${esc(f)}.</p></div>`}
 
- document.getElementById("facilityDetail").innerHTML=html;
+    <div class="panel">
+      <h2>Planned transfers</h2>
+      ${data.plans.filter(p=>p.status==="Planned").length?`
+        <div class="stack">
+          ${data.plans.filter(p=>p.status==="Planned").map(p=>`
+            <div class="item">
+              <div>
+                <b>${esc(p.from)} → ${esc(p.to)}</b>
+                <div class="muted">${p.quantity} × ${esc(p.item)}</div>
+                <div class="muted">${esc(p.createdAt)}</div>
+              </div>
+              <button class="danger small" data-cancel-plan="${esc(p.id)}">Cancel</button>
+            </div>
+          `).join("")}
+        </div>
+      `:`<div class="empty">No planned transfers.</div>`}
+    </div>
+
+    <div class="notice">
+      Planned transfers count toward destination readiness and reserve the source quantity. They do not physically change inventory until recorded as completed in Courier.
+    </div>
+  `;
 }
 
-function renderCases(){
- let cases=[...data.cases].sort((a,b)=>a.date.localeCompare(b.date));
+/* -------------------- COURIER -------------------- */
 
- document.getElementById("caseTable").innerHTML=table(
-  ["Date","Facility","Surgeon","Procedure","Side","Case ID","Readiness","Action"],
-  cases.map(c=>[
-   c.date,c.facility,c.surgeon,c.procedure,c.side,esc(c.name),
-   pill(...readiness(c)),
-   `<button class="danger" onclick="deleteCase(${c.id})">Delete</button>`
-  ])
- );
+function courierView(){
+  return `
+    <h1>Courier</h1>
+    <p class="muted">Enter a completed transfer. Format: FROM &gt; TO, then one item per line.</p>
+
+    <div class="panel">
+      <label>Courier message</label>
+      <textarea id="courierInput" placeholder="EC > MOB&#10;Actis broach&#10;GCS">${esc(data.courierText||"")}</textarea>
+      <div class="actions">
+        <button id="recordCourier">Record completed transfer</button>
+        <button class="secondary" id="clearCourier">Clear</button>
+      </div>
+      <p class="muted">Completed transfers immediately reduce source inventory and increase destination inventory.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Recent completed transfers</h2>
+      ${data.history.filter(h=>h.type==="Courier transfers").slice(0,15).length?`
+        <div class="stack">
+          ${data.history.filter(h=>h.type==="Courier transfers").slice(0,15).map(h=>`
+            <div class="item">
+              <div><b>${esc(h.title)}</b><div class="muted">${esc(h.detail)}</div><div class="muted">${esc(h.at)}</div></div>
+              <span class="badge green">Completed</span>
+            </div>
+          `).join("")}
+        </div>
+      `:`<div class="empty">No completed transfers recorded.</div>`}
+    </div>
+  `;
 }
 
-function addCase(){
- let c={
-  id:data.nextId++,
-  facility:document.getElementById("caseFacility").value,
-  date:document.getElementById("caseDate").value,
-  surgeon:document.getElementById("caseSurgeon").value,
-  procedure:document.getElementById("caseProcedure").value,
-  side:document.getElementById("caseSide").value,
-  name:document.getElementById("caseName").value||"Unlabeled"
- };
+/* -------------------- SCHEDULE IMPORT -------------------- */
 
- if(!c.date){alert("Choose a case date.");return}
+function scheduleView(){
+  return `
+    <h1>Schedule Import</h1>
+    <p class="muted">Connect the surgery schedule feed and import the team's cases.</p>
 
- data.cases.push(c);
- log(`Added ${c.surgeon} ${c.procedure} at ${c.facility} on ${c.date}.`);
- save();
+    <div class="panel">
+      <h2>Schedule feed</h2>
+      <div class="field">
+        <label>Schedule feed URL</label>
+        <input id="scheduleUrl" type="url" placeholder="Paste the full schedule feed URL" value="${esc(data.scheduleUrl||"")}">
+      </div>
+      <div class="actions">
+        <button id="saveUrl">Save feed URL</button>
+        <button id="updateAllCases">Update All Cases</button>
+      </div>
+      <p id="scheduleStatus" class="muted">
+        ${data.lastScheduleUpdate?"Last successful update: "+esc(data.lastScheduleUpdate):"No successful schedule import recorded yet."}
+      </p>
+      <div class="notice">
+        Update All Cases imports and updates cases from the feed. Existing manually entered or demo cases are not deleted. Cases previously imported from the feed are reconciled against the latest feed.
+      </div>
+      <div class="warning">
+        If the feed server blocks browser requests with a CORS error, the feed must allow this website's origin or be accessed through a server-side proxy. The tracker will not silently replace your cases when an import fails.
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Import preview</h2>
+      <div id="importPreview" class="muted">Run Update All Cases to retrieve and preview the schedule.</div>
+    </div>
+  `;
 }
 
-function deleteCase(id){
- let c=data.cases.find(x=>x.id===id);
- if(!c)return;
- if(!confirm("Delete this case?"))return;
+/* -------------------- IMPORT PARSING -------------------- */
 
- data.cases=data.cases.filter(x=>x.id!==id);
- log(`Deleted case ${c.name} at ${c.facility}.`);
- save();
+function normalizeKey(value){
+  return String(value||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 }
 
-function renderSurgeons(){
- document.getElementById("surgeonCards").innerHTML=SURGEONS.map(s=>
-  `<div class="card">
-   <h3>${s}</h3>
-   ${(PREFS[s]||[]).map(x=>`<p>• ${esc(x)}</p>`).join("")}
-   <p class="muted">Broach handles are calculated by facility and date based on all scheduled hip cases.</p>
-   ${s==="Bryan"?'<p class="muted">MOB also has dedicated Grater Tray, Cup Tray, Pinnacle Impactor, and Emphasys Impactor inventory.</p>':""}
-  </div>`
- ).join("");
-}
-
-/* INVENTORY: SHOW ONLY THE SELECTED FACILITY */
-
-function renderInventory(){
- const facility=data.inventoryFacility||data.facility||"MOB";
- const inv=data.inventory[facility]||{};
-
- document.getElementById("inventoryHeading").textContent=
-  `${facility} · Current Inventory`;
-
- document.getElementById("inventorySubheading").textContent=
-  `Showing inventory assigned to ${facility} only.`;
-
- document.getElementById("inventoryTable").innerHTML=table(
-  ["Item","Available"],
-  ITEMS.map(item=>[
-   esc(item),
-   inv[item]||0
-  ])
- );
-}
-
-document.getElementById("invFacility").addEventListener("change",()=>{
- data.inventoryFacility=document.getElementById("invFacility").value;
- renderInventory();
- localStorage.setItem("orthoTrackerDemo",JSON.stringify(data));
-});
-
-function adjustInventory(){
- let f=document.getElementById("invFacility").value;
- let i=document.getElementById("invItem").value;
- let q=Number(document.getElementById("invQty").value);
-
- if(!Number.isFinite(q)||!Number.isInteger(q)||!q){
-  alert("Enter a nonzero whole number.");
-  return;
- }
-
- let next=(data.inventory[f][i]||0)+q;
-
- if(next<0){
-  alert("Inventory cannot be negative.");
-  return;
- }
-
- data.inventory[f][i]=next;
- data.inventoryFacility=f;
-
- log(`Inventory adjustment: ${f} ${i} changed by ${q}.`);
- save();
-}
-
-function getRecommendations(){
- let rec=[];
-
- // FACILITIES is ordered by sourcing priority:
- // 1) Daytona: MOB, MOB SC, HMC, EC
- // 2) New Smyrna Beach: BERT
- // 3) Palm Coast: FHF, Parkway
- // Do not recommend stock already reserved for another planned transfer or
- // needed by the source facility for cases on the same date.
- function availableForTransfer(from,item,date){
-  const onHand=(data.inventory[from]&&data.inventory[from][item])||0;
-  const plannedOutbound=(data.plans||[]).filter(p=>
-   p.from===from&&p.item===item&&p.date===date&&p.status==="Planned"
-  ).length;
-  const sourceCaseNeed=dailyRequirements(from,date)[item]||0;
-  return onHand-plannedOutbound-sourceCaseNeed;
- }
-
- FACILITIES.forEach(to=>{
-  let dates=[...new Set(data.cases.filter(c=>c.facility===to).map(c=>c.date))].sort();
-
-  dates.forEach(date=>{
-   shortageList(to,date).forEach(item=>{
-    // First available source in the ordered facility list wins.
-    let source=FACILITIES.find(from=>
-     from!==to&&availableForTransfer(from,item,date)>0
-    );
-
-    if(source&&!rec.some(x=>x.to===to&&x.item===item&&x.date===date)){
-     rec.push({from:source,to,item,date});
+function findValue(row,aliases){
+  const keys=Object.keys(row||{});
+  for(const alias of aliases){
+    const wanted=normalizeKey(alias);
+    const key=keys.find(k=>normalizeKey(k)===wanted);
+    if(key!==undefined&&row[key]!==null&&row[key]!==undefined&&row[key]!==""){
+      return row[key];
     }
-   });
-  });
- });
-
- return rec;
-}
-
-function renderOptimize(){
- let r=getRecommendations();
-
- document.getElementById("optimizeResults").innerHTML=
-  r.length?r.map((x,i)=>
-   `<div class="card">
-    <b>${esc(x.item)}</b>
-    <p>${x.from} → ${x.to} · Needed ${x.date}</p>
-    <span class="pill planned">Suggested · Not yet received</span>
-    <p><button class="primary" onclick="approveTransfer(${i})">Approve Plan</button></p>
-   </div>`
-  ).join(""):'<p class="muted">No transfer recommendations based on current demo data.</p>';
-}
-
-function approveTransfer(i){
- let r=getRecommendations()[i];
- if(!r)return;
-
- if((data.inventory[r.from][r.item]||0)<1){
-  alert("Source facility no longer has available stock.");
-  return;
- }
-
- data.plans.push({...r,status:"Planned"});
- log(`Transfer planned: ${r.item}, ${r.from} to ${r.to}. Not yet received.`);
- save();
- renderOptimize();
-}
-
-function completeTransfer(){
- let from=document.getElementById("courierFrom").value;
- let to=document.getElementById("courierTo").value;
- let raw=document.getElementById("courierItems").value;
-
- if(from===to){
-  alert("Choose two different facilities.");
-  return;
- }
-
- let items=raw.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
-
- if(!items.length){
-  alert("Enter at least one item.");
-  return;
- }
-
- let normalized=items.map(x=>
-  ITEMS.find(i=>i.toLowerCase()===x.toLowerCase())
- );
-
- if(normalized.some(x=>!x)){
-  alert("Unknown item. Use the item names from the inventory list.");
-  return;
- }
-
- let counts={};
- normalized.forEach(x=>counts[x]=(counts[x]||0)+1);
-
- for(let i in counts){
-  if((data.inventory[from][i]||0)<counts[i]){
-   alert(`Not enough ${i} at ${from}.`);
-   return;
   }
- }
+  return "";
+}
 
- normalized.forEach(item=>{
-  data.inventory[from][item]--;
-  data.inventory[to][item]++;
+function parseCSV(text){
+  const rows=[];
+  let row=[],cell="",quoted=false;
 
-  data.courier.unshift({
-   from,to,item,date:new Date().toLocaleString()
+  for(let i=0;i<text.length;i++){
+    const ch=text[i],next=text[i+1];
+
+    if(ch==='"'&&quoted&&next==='"'){
+      cell+='"';i++;
+    }else if(ch==='"'){
+      quoted=!quoted;
+    }else if(ch===","&&!quoted){
+      row.push(cell);cell="";
+    }else if((ch==="\n"||ch==="\r")&&!quoted){
+      if(ch==="\r"&&next==="\n")i++;
+      row.push(cell);
+      if(row.some(x=>String(x).trim()!==""))rows.push(row);
+      row=[];cell="";
+    }else{
+      cell+=ch;
+    }
+  }
+
+  row.push(cell);
+  if(row.some(x=>String(x).trim()!==""))rows.push(row);
+
+  if(rows.length<2)return [];
+
+  const headers=rows[0].map(x=>String(x).trim());
+
+  return rows.slice(1).map(values=>{
+    const obj={};
+    headers.forEach((h,i)=>obj[h]=values[i]??"");
+    return obj;
+  });
+}
+
+function findRows(payload){
+  if(Array.isArray(payload))return payload;
+
+  if(typeof payload==="string"){
+    const trimmed=payload.trim();
+    if(trimmed.startsWith("[")||trimmed.startsWith("{")){
+      try{return findRows(JSON.parse(trimmed))}catch(e){}
+    }
+    return parseCSV(payload);
+  }
+
+  if(!payload||typeof payload!=="object")return [];
+
+  const likelyKeys=[
+    "cases","schedule","events","appointments","feed",
+    "data","results","rows","team","items"
+  ];
+
+  for(const key of likelyKeys){
+    if(Array.isArray(payload[key]))return payload[key];
+    if(payload[key]&&typeof payload[key]==="object"){
+      const nested=findRows(payload[key]);
+      if(nested.length)return nested;
+    }
+  }
+
+  for(const value of Object.values(payload)){
+    if(Array.isArray(value)&&value.length&&typeof value[0]==="object"){
+      return value;
+    }
+  }
+
+  return [];
+}
+
+function normalizeDate(value){
+  if(!value)return "";
+  const raw=String(value).trim();
+
+  if(/^\d{4}-\d{2}-\d{2}/.test(raw))return raw.slice(0,10);
+
+  const parsed=new Date(raw);
+  if(!Number.isNaN(parsed.getTime()))return parsed.toISOString().slice(0,10);
+
+  const match=raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if(match){
+    return `${match[3]}-${match[1].padStart(2,"0")}-${match[2].padStart(2,"0")}`;
+  }
+
+  return "";
+}
+
+function normalizeSide(value){
+  const side=String(value||"").toLowerCase();
+  if(side.includes("left")||side==="l")return "Left";
+  if(side.includes("right")||side==="r")return "Right";
+  return "";
+}
+
+function normalizeFacility(value){
+  const raw=String(value||"").trim().toUpperCase();
+
+  const aliases={
+    "MOB SC":"MOB SC",
+    "MOBSC":"MOB SC",
+    "MOB SURGERY CENTER":"MOB SC",
+    "MOB ASC":"MOB SC",
+    "BERT FISH":"BERT",
+    "NEW SMYRNA":"BERT",
+    "NSB":"BERT",
+    "HALIFAX":"HMC",
+    "HALIFAX HOSPITAL":"HMC",
+    "FHF":"FHF",
+    "PARKWAY":"FHF",
+    "EAST COAST":"EC",
+    "EAST COAST SURGERY CENTER":"EC",
+    "EC":"EC",
+    "MOB":"MOB"
+  };
+
+  if(aliases[raw])return aliases[raw];
+  return FACILITIES.includes(raw)?raw:"";
+}
+
+function normalizeSurgeon(value){
+  const raw=String(value||"").trim();
+  const match=Object.keys(data.prefs).find(
+    name=>name.toLowerCase()===raw.toLowerCase()
+  );
+  return match||raw;
+}
+
+function normalizeCase(row,index){
+  const surgeon=findValue(row,[
+    "surgeon","physician","doctor","provider","providername","surgeonname"
+  ]);
+
+  const facility=normalizeFacility(findValue(row,[
+    "facility","location","site","hospital","surgerycenter","facilityname"
+  ]));
+
+  const date=normalizeDate(findValue(row,[
+    "date","casedate","surgerydate","scheduleddate","startdate"
+  ]));
+
+  const side=normalizeSide(findValue(row,[
+    "side","laterality","operative side","hipside"
+  ]));
+
+  const time=String(findValue(row,[
+    "time","casetime","starttime","scheduledtime","start"
+  ])||"").trim();
+
+  const procedure=String(findValue(row,[
+    "procedure","proceduretype","surgery","casetype","description"
+  ])||"").trim();
+
+  const id=String(findValue(row,[
+    "id","caseid","appointmentid","eventid","scheduleid"
+  ])||`${facility}-${date}-${surgeon}-${side}-${time}-${index}`);
+
+  if(!surgeon||!facility||!date||!side)return null;
+
+  // Only import hip cases.
+  if(procedure&&!/hip|tha|total hip|arthroplasty/i.test(procedure))return null;
+
+  return {
+    id:"feed-"+id,
+    feedId:id,
+    facility,
+    date,
+    surgeon:normalizeSurgeon(surgeon),
+    side,
+    time,
+    procedure,
+    source:"feed"
+  };
+}
+
+async function updateAllCases(){
+  const url=el("scheduleUrl")?.value.trim()||data.scheduleUrl;
+
+  if(!url){
+    alert("Enter the schedule feed URL first.");
+    return;
+  }
+
+  if(!/^https?:\/\//i.test(url)){
+    alert("Enter a valid URL beginning with http:// or https://");
+    return;
+  }
+
+  data.scheduleUrl=url;
+  save();
+
+  const status=el("scheduleStatus");
+  const preview=el("importPreview");
+
+  status.textContent="Connecting to schedule feed...";
+  preview.textContent="Retrieving schedule...";
+
+  try{
+    const response=await fetch(url,{
+      method:"GET",
+      cache:"no-store",
+      headers:{Accept:"application/json,text/csv,text/plain"}
+    });
+
+    if(!response.ok){
+      throw new Error(`Schedule feed returned HTTP ${response.status}.`);
+    }
+
+    const textBody=await response.text();
+    let payload;
+
+    try{
+      payload=JSON.parse(textBody);
+    }catch(e){
+      payload=textBody;
+    }
+
+    const rows=findRows(payload);
+
+    if(!rows.length){
+      throw new Error("The feed returned data, but no recognizable case rows were found. No existing cases were changed.");
+    }
+
+    const normalized=rows
+      .map((row,index)=>normalizeCase(row,index))
+      .filter(Boolean);
+
+    if(!normalized.length){
+      throw new Error("The feed was retrieved, but no cases could be mapped. Check the feed's facility, surgeon, date, side, and procedure fields. No existing cases were changed.");
+    }
+
+    importPreview=normalized;
+
+    preview.innerHTML=`
+      <div class="badge green">${normalized.length} cases recognized</div>
+      <div class="table-wrap" style="margin-top:10px">
+        <table>
+          <thead><tr><th>Date</th><th>Facility</th><th>Surgeon</th><th>Side</th><th>Time</th></tr></thead>
+          <tbody>
+            ${normalized.slice(0,50).map(c=>`
+              <tr>
+                <td>${esc(c.date)}</td>
+                <td>${esc(c.facility)}</td>
+                <td>${esc(c.surgeon)}</td>
+                <td>${esc(c.side)}</td>
+                <td>${esc(c.time)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+      ${normalized.length>50?`<p class="muted">Showing the first 50 cases.</p>`:""}
+      <div class="actions"><button id="confirmImport">Apply schedule update</button></div>
+    `;
+
+    el("confirmImport").onclick=()=>applyScheduleImport(normalized);
+
+    status.textContent=`Retrieved ${normalized.length} recognizable cases. Review the preview before applying.`;
+
+  }catch(error){
+    status.textContent="Schedule update failed.";
+    preview.innerHTML=`
+      <div class="warning">${esc(error.message||"Unable to retrieve schedule.")}</div>
+      <p class="muted">If this is a CORS error, the schedule server must permit browser access or provide a server-side proxy. Existing cases have not been deleted.</p>
+    `;
+  }
+}
+
+function applyScheduleImport(imported){
+  if(!imported.length){
+    alert("There are no cases to import.");
+    return;
+  }
+
+  const existingNonFeed=data.cases.filter(c=>c.source!=="feed");
+  const oldFeed=data.cases.filter(c=>c.source==="feed");
+
+  const oldById=new Map(oldFeed.map(c=>[String(c.feedId||c.id),c]));
+
+  const updated=imported.map(c=>{
+    const previous=oldById.get(String(c.feedId||c.id));
+    return previous?{...previous,...c}:c;
   });
 
-  data.plans=data.plans.filter(p=>
-   !(p.from===from&&p.to===to&&p.item===item&&p.status==="Planned")
+  const unique=new Map();
+  updated.forEach(c=>unique.set(String(c.feedId||c.id),c));
+
+  data.cases=[
+    ...existingNonFeed,
+    ...Array.from(unique.values())
+  ];
+
+  data.lastScheduleUpdate=new Date().toLocaleString();
+
+  log(
+    "Case updates",
+    "Schedule updated",
+    `${updated.length} feed cases imported or updated`
   );
 
-  log(`Completed courier transfer: ${item}, ${from} to ${to}.`);
- });
-
- document.getElementById("courierItems").value="";
- save();
+  save();
+  alert(`${updated.length} schedule cases successfully imported or updated.`);
+  currentTab="Cases";
+  render();
 }
 
-function renderCourier(){
- document.getElementById("courierHistory").innerHTML=
-  data.courier.map(x=>
-   `<p><b>${esc(x.from)} → ${esc(x.to)}</b> · ${esc(x.item)}
-   <span class="muted">${esc(x.date)}</span></p>`
-  ).join("")||'<p class="muted">No completed transfers.</p>';
+/* -------------------- ADMIN -------------------- */
+
+function adminView(){
+  return `
+    <h1>Team / Admin</h1>
+
+    <div class="panel">
+      <h2>Add a tray or equipment item</h2>
+      <p class="muted">New items become available in inventory and surgeon preference cards.</p>
+
+      <div class="field">
+        <label>New item name</label>
+        <input id="newItemName" placeholder="Example: Actis broach tray">
+      </div>
+
+      <button id="addItem">Add item</button>
+    </div>
+
+    <div class="panel">
+      <h2>Manage item catalogue</h2>
+      <div class="stack">
+        ${data.items.map(item=>`
+          <div class="item">
+            <b>${esc(item)}</b>
+            <button class="danger small" data-remove-item="${esc(item)}">Remove</button>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Add a surgeon</h2>
+      <div class="field">
+        <label>Surgeon name</label>
+        <input id="newSurgeonName" placeholder="Surgeon name">
+      </div>
+      <button id="createSurgeon">Add surgeon</button>
+    </div>
+
+    <div class="panel">
+      <h2>Facilities</h2>
+      <div class="stack">
+        ${FACILITIES.map(f=>`
+          <div class="item">
+            <b>${esc(f)}</b>
+            <span class="badge">${Object.keys(data.inventory[f]||{}).length} inventory items</span>
+          </div>
+        `).join("")}
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Data management</h2>
+      <p class="muted">Export a backup of the current tracker data. This includes cases, preferences, inventory, planned transfers, and history.</p>
+      <div class="actions">
+        <button id="exportData">Export backup</button>
+        <button class="secondary" id="importBackup">Import backup</button>
+        <input type="file" id="backupFile" accept="application/json" style="display:none">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Reset demo data</h2>
+      <p class="muted">This deletes the locally stored tracker data and restores the original sample data.</p>
+      <button class="danger" id="resetData">Reset demo</button>
+    </div>
+
+    <div class="warning">
+      This browser version does not have user accounts or shared team permissions. Changes are stored locally in this browser.
+    </div>
+  `;
 }
 
-function saveSchedule(){
- let u=document.getElementById("scheduleUrl").value.trim();
+/* -------------------- HISTORY -------------------- */
 
- if(u&&!/^https?:\/\//i.test(u)){
-  alert("Enter a valid URL beginning with http:// or https://");
-  return;
- }
+function historyView(){
+  return `
+    <h1>History</h1>
+    <p class="muted">Activity log across all facilities.</p>
 
- data.schedule=u;
- log("Schedule link updated.");
- save();
+    <div class="field">
+      <label>Filter activity</label>
+      <select id="historyFilter">
+        <option>All activity</option>
+        <option>Courier transfers</option>
+        <option>Inventory changes</option>
+        <option>Case updates</option>
+        <option>Preference changes</option>
+        <option>Planned transfers</option>
+        <option>Item changes</option>
+      </select>
+    </div>
+
+    <div id="historyRows">${historyRows("All activity")}</div>
+  `;
 }
 
-function openSchedule(){
- if(!data.schedule){
-  alert("Save a schedule link first.");
-  return;
- }
+function historyRows(filter){
+  const rows=data.history.filter(h=>filter==="All activity"||h.type===filter);
 
- window.open(data.schedule,"_blank","noopener");
+  if(!rows.length)return `<div class="empty">No matching activity.</div>`;
+
+  return `<div class="stack">${rows.map(h=>`
+    <div class="item">
+      <div>
+        <b>${esc(h.title)}</b>
+        <div class="muted">${esc(h.detail)} · ${esc(h.facility)}</div>
+        <div class="muted">${esc(h.at)}</div>
+      </div>
+      <span class="badge">${esc(h.type)}</span>
+    </div>
+  `).join("")}</div>`;
 }
 
-function renderHistory(){
- document.getElementById("historyList").innerHTML=
-  data.history.map(x=>
-   `<p><b>${esc(x.date)}</b><br>${esc(x.msg)}</p>`
-  ).join("")||'<p class="muted">No activity recorded yet.</p>';
+/* -------------------- EVENT HANDLERS -------------------- */
+
+function wire(){
+
+  document.querySelectorAll("[data-go]").forEach(button=>{
+    button.onclick=()=>{
+      currentTab=button.dataset.go;
+      render();
+    };
+  });
+
+  document.querySelectorAll("[data-edit-pref]").forEach(button=>{
+    button.onclick=()=>{
+      el("prefSurgeon").value=button.dataset.editPref;
+      loadPreference();
+    };
+  });
+
+  if(el("goImport")){
+    el("goImport").onclick=()=>{
+      currentTab="Schedule Import";
+      render();
+    };
+  }
+
+  if(el("prefSurgeon")){
+    function loadPreference(){
+      const name=el("prefSurgeon").value;
+      el("prefText").value=(data.prefs[name]||[]).join("\n");
+    }
+
+    el("prefSurgeon").onchange=loadPreference;
+    loadPreference();
+
+    el("savePref").onclick=()=>{
+      const name=el("prefSurgeon").value;
+      const items=el("prefText").value
+        .split(/\r?\n/)
+        .map(x=>x.trim())
+        .filter(Boolean);
+
+      data.prefs[name]=[...new Set(items)];
+
+      items.forEach(item=>{
+        if(!data.items.includes(item)){
+          data.items.push(item);
+          FACILITIES.forEach(f=>{
+            if(data.inventory[f][item]===undefined)data.inventory[f][item]=0;
+          });
+        }
+      });
+
+      log("Preference changes",name+" preference updated",items.join(", "));
+      save();
+      render();
+    };
+
+    el("addSurgeon").onclick=()=>{
+      const name=prompt("Enter the surgeon's name:");
+      if(!name||!name.trim())return;
+
+      const clean=name.trim();
+
+      if(data.prefs[clean]){
+        alert("That surgeon already exists.");
+        return;
+      }
+
+      data.prefs[clean]=[];
+      log("Preference changes","Surgeon added",clean);
+      save();
+      render();
+    };
+  }
+
+  if(el("adjustStock")){
+    el("adjustStock").onclick=()=>{
+      const item=el("stockItem").value;
+      const delta=parseInt(el("stockDelta").value,10);
+
+      if(!item||!Number.isFinite(delta)||delta===0){
+        alert("Enter an item and a non-zero quantity change.");
+        return;
+      }
+
+      const next=stock(data.facility,item)+delta;
+
+      if(next<0){
+        alert("That adjustment would make inventory negative.");
+        return;
+      }
+
+      setStock(data.facility,item,next);
+
+      log(
+        "Inventory changes",
+        item,
+        `${delta>0?"+":""}${delta} · New quantity ${next}`
+      );
+
+      save();
+      render();
+    };
+  }
+
+  document.querySelectorAll("[data-plan]").forEach(button=>{
+    button.onclick=()=>{
+      const [from,to,item,quantityText]=button.dataset.plan.split("|");
+      const quantity=Number(quantityText);
+
+      if(!from||!to||!item||quantity<1)return;
+
+      if(effectiveStock(from,item)<quantity){
+        alert("Not enough unreserved inventory at the source facility.");
+        return;
+      }
+
+      data.plans.push({
+        id:"plan-"+Date.now()+"-"+Math.random(),
+        from,to,item,quantity,
+        status:"Planned",
+        createdAt:new Date().toLocaleString()
+      });
+
+      log(
+        "Planned transfers",
+        `${from} → ${to}`,
+        `${quantity} × ${item} · Planned`,
+        to
+      );
+
+      save();
+      render();
+    };
+  });
+
+  document.querySelectorAll("[data-cancel-plan]").forEach(button=>{
+    button.onclick=()=>{
+      const plan=data.plans.find(p=>p.id===button.dataset.cancelPlan);
+      if(!plan)return;
+
+      if(!confirm("Cancel this planned transfer?"))return;
+
+      plan.status="Cancelled";
+
+      log(
+        "Planned transfers",
+        "Transfer cancelled",
+        `${plan.from} → ${plan.to} · ${plan.quantity} × ${plan.item}`,
+        plan.to
+      );
+
+      save();
+      render();
+    };
+  });
+
+  if(el("recordCourier")){
+    el("recordCourier").onclick=()=>{
+      const lines=el("courierInput").value
+        .split(/\r?\n/)
+        .map(x=>x.trim())
+        .filter(Boolean);
+
+      const match=lines[0]?.match(/^(.+?)\s*>\s*(.+)$/);
+
+      if(!match||lines.length<2){
+        alert("Use a first line like EC > MOB, followed by item names.");
+        return;
+      }
+
+      const from=match[1].trim().toUpperCase();
+      const to=match[2].trim().toUpperCase();
+      const items=lines.slice(1);
+
+      if(!FACILITIES.includes(from)||!FACILITIES.includes(to)||from===to){
+        alert("Use two valid, different facility names.");
+        return;
+      }
+
+      const missing=items.filter(item=>stock(from,item)<1);
+
+      if(missing.length){
+        alert("Not enough physical source stock for: "+missing.join(", "));
+        return;
+      }
+
+      items.forEach(item=>{
+        setStock(from,item,stock(from,item)-1);
+        setStock(to,item,stock(to,item)+1);
+      });
+
+      // Match completed courier items against planned transfers.
+      items.forEach(item=>{
+        let remaining=1;
+
+        for(const plan of data.plans){
+          if(
+            remaining>0&&
+            plan.status==="Planned"&&
+            plan.from===from&&
+            plan.to===to&&
+            plan.item===item
+          ){
+            const fulfilled=Math.min(remaining,plan.quantity);
+            plan.quantity-=fulfilled;
+            remaining-=fulfilled;
+
+            if(plan.quantity<=0)plan.status="Completed";
+          }
+        }
+      });
+
+      data.plans=data.plans.filter(p=>p.status!=="Completed"||p.quantity>0);
+
+      log(
+        "Courier transfers",
+        `${from} → ${to}`,
+        items.join(", "),
+        to
+      );
+
+      data.courierText="";
+      save();
+      alert("Completed transfer recorded and inventory updated.");
+      render();
+    };
+  }
+
+  if(el("clearCourier")){
+    el("clearCourier").onclick=()=>{
+      el("courierInput").value="";
+      data.courierText="";
+      save();
+    };
+  }
+
+  if(el("saveUrl")){
+    el("saveUrl").onclick=()=>{
+      const url=el("scheduleUrl").value.trim();
+
+      if(url&&!/^https?:\/\//i.test(url)){
+        alert("Enter a complete URL beginning with http:// or https://");
+        return;
+      }
+
+      data.scheduleUrl=url;
+      save();
+      el("scheduleStatus").textContent="Schedule feed URL saved.";
+    };
+  }
+
+  if(el("updateAllCases")){
+    el("updateAllCases").onclick=updateAllCases;
+  }
+
+  if(el("historyFilter")){
+    el("historyFilter").onchange=()=>{
+      el("historyRows").innerHTML=historyRows(el("historyFilter").value);
+    };
+  }
+
+  if(el("addItem")){
+    el("addItem").onclick=()=>{
+      const name=el("newItemName").value.trim();
+
+      if(!name){
+        alert("Enter an item name.");
+        return;
+      }
+
+      if(data.items.some(x=>x.toLowerCase()===name.toLowerCase())){
+        alert("That item already exists.");
+        return;
+      }
+
+      data.items.push(name);
+
+      FACILITIES.forEach(f=>{
+        if(data.inventory[f][name]===undefined)data.inventory[f][name]=0;
+      });
+
+      log("Item changes","Item added",name);
+      save();
+      render();
+    };
+  }
+
+  document.querySelectorAll("[data-remove-item]").forEach(button=>{
+    button.onclick=()=>{
+      const item=button.dataset.removeItem;
+
+      if(!confirm(`Remove "${item}" from the item catalogue?`))return;
+
+      // Keep historical inventory data intact; remove it from active lists.
+      data.items=data.items.filter(x=>x!==item);
+
+      Object.keys(data.prefs).forEach(name=>{
+        data.prefs[name]=data.prefs[name].filter(x=>x!==item);
+      });
+
+      log("Item changes","Item removed from active catalogue",item);
+      save();
+      render();
+    };
+  });
+
+  if(el("createSurgeon")){
+    el("createSurgeon").onclick=()=>{
+      const name=el("newSurgeonName").value.trim();
+
+      if(!name){
+        alert("Enter a surgeon name.");
+        return;
+      }
+
+      if(data.prefs[name]){
+        alert("That surgeon already exists.");
+        return;
+      }
+
+      data.prefs[name]=[];
+      log("Preference changes","Surgeon added",name);
+      save();
+      render();
+    };
+  }
+
+  if(el("exportData")){
+    el("exportData").onclick=()=>{
+      const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url;
+      a.download="ortho-tray-tracker-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+  }
+
+  if(el("importBackup")){
+    el("importBackup").onclick=()=>el("backupFile").click();
+  }
+
+  if(el("backupFile")){
+    el("backupFile").onchange=async e=>{
+      const file=e.target.files[0];
+      if(!file)return;
+
+      try{
+        const imported=JSON.parse(await file.text());
+
+        if(!imported||!Array.isArray(imported.items)||!imported.inventory){
+          throw new Error("This does not look like a tracker backup.");
+        }
+
+        if(!confirm("Replace the current tracker data with this backup?"))return;
+
+        data=imported;
+        normalizeData();
+        save();
+        alert("Backup imported.");
+        render();
+      }catch(error){
+        alert(error.message||"Unable to import backup.");
+      }
+    };
+  }
+
+  if(el("resetData")){
+    el("resetData").onclick=()=>{
+      if(!confirm("Reset all tracker data in this browser? Export a backup first if needed."))return;
+
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    };
+  }
 }
 
-function resetDemo(){
- if(!confirm("Reset all demo data to the original sample data?"))return;
-
- data=initialData();
- localStorage.removeItem("orthoTrackerDemo");
- save();
-}
+/* -------------------- START APP -------------------- */
 
 render();
 </script>
